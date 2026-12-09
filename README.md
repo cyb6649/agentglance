@@ -6,7 +6,7 @@ Your agent breaks work down in Task Master. Agent Glance mirrors each task's cur
 
 It is not another to-do app. Task Master stays the single source of truth and Reminders is a read-only mirror: checking a reminder does not write back, and sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.2.0.
+macOS only. v0.3.0.
 
 ## What it does
 
@@ -16,6 +16,7 @@ macOS only. v0.2.0.
 - Leaves notes empty for pending tasks; other tasks get just the status word, in Chinese or English to match the task text.
 - Sets a due time from priority, text length, dependencies and release-related keywords.
 - Checks a reminder off once when a task turns done; nothing after that.
+- On a finished batch — two or more tasks done in one sync, or the whole project done — leaves one summary reminder in a separate list, rings once, and removes it on the next sync. Overnight runs ring at 09:00.
 - Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
 
 ## What it does not do

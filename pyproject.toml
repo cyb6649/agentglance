@@ -1,6 +1,6 @@
 [project]
 name = "agentglance"
-version = "0.2.0"
+version = "0.3.0"
 description = "Project to-do progress projection into Apple Reminders"
 readme = "README.md"
 requires-python = ">=3.11"

@@ -49,3 +49,16 @@ def suggested_due(task: Task, now: datetime | None = None) -> datetime:
 
 def due_arg(value: datetime) -> str:
     return value.strftime("%Y-%m-%d %H:%M")
+
+
+def alarm_arg(value: datetime) -> str:
+    return value.strftime("%Y-%m-%dT%H:%M")
+
+
+def alert_time(now: datetime | None = None) -> datetime:
+    """When to ring for a finished batch: right away in the day, 09:00 otherwise."""
+    now = now or datetime.now().astimezone()
+    if 8 <= now.hour < 22:
+        return now.replace(second=0, microsecond=0) + timedelta(minutes=1)
+    morning = now.replace(hour=9, minute=0, second=0, microsecond=0)
+    return morning if now.hour < 8 else morning + timedelta(days=1)

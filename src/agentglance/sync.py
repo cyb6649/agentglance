@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Iterable
 
 from .config import Config
-from .due import due_arg, suggested_due
+from .due import alert_time, alarm_arg, due_arg, suggested_due
 from .log import Logger, NULL_LOGGER
 from .models import Task, is_done
 from .notes import task_notes
@@ -23,6 +23,7 @@ class Syncer:
         by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
         stats = {"created": 0, "updated": 0, "completed": 0}
+        done_titles: list[str] = []
 
         # A task that just became done is marked completed once, then drops out.
         for task in tasks:
@@ -33,6 +34,7 @@ class Syncer:
             if reminder is not None and previous_status and previous_status != task.status and not reminder.completed:
                 self.remctl.mark_done(reminder.id)
                 stats["completed"] += 1
+                done_titles.append(task.title)
 
         visible = tasks if self.config.include_done else [t for t in tasks if not is_done(t.status)]
         self.remctl.ensure_list(self.config.board_list)
@@ -58,6 +60,7 @@ class Syncer:
                 if is_done(task.status):
                     self.remctl.mark_done(reminder.id)
                     stats["completed"] += 1
+                    done_titles.append(task.title)
             else:
                 if reminder.title != title or reminder.notes != notes:
                     self.remctl.edit(reminder.id, title=title, notes=notes, due=due, alarm="15m")
@@ -67,6 +70,7 @@ class Syncer:
                 if not reminder.completed and is_done(task.status):
                     self.remctl.mark_done(reminder.id)
                     stats["completed"] += 1
+                    done_titles.append(task.title)
 
             reminder_data = {
                 "list": self.config.board_list,
@@ -79,7 +83,36 @@ class Syncer:
 
         write_tasks_file(self.config.tasks_file, data)
         self.log.log("info", "sync finished", **stats)
+        if self.config.notify_enabled:
+            self._notify(done_titles, tasks)
         return stats
+
+    def _notify(self, done_titles: list[str], tasks: list[Task]) -> None:
+        """Ring once when a batch finishes; drop the previous ring first."""
+        if self.config.notify_list == self.config.board_list:
+            return
+        try:
+            self.remctl.ensure_list(self.config.notify_list)
+            for old in self.remctl.show_list(self.config.notify_list, include_completed=True):
+                if old.id:
+                    self.remctl.delete(old.id)
+
+            count = len(done_titles)
+            project_done = bool(tasks) and all(is_done(t.status) for t in tasks)
+            if count == 0 or (count < self.config.notify_min_done and not project_done):
+                return
+
+            when = alert_time()
+            title = f"项目完成 · {count} 个任务" if project_done else f"本轮完成 {count} 个任务"
+            self.remctl.add(
+                title,
+                self.config.notify_list,
+                notes="\n".join(done_titles[:10]),
+                due=due_arg(when),
+                alarm=alarm_arg(when),
+            )
+        except Exception as exc:  # notifications must never break the sync
+            self.log.log("warn", "notify failed", error=str(exc))
 
     def _find_reminder(self, task: Task, by_id: dict[str, Reminder]) -> Reminder | None:
         reminder_id = str((task.reminder or {}).get("id") or "")

@@ -18,6 +18,11 @@ DEFAULT_CONFIG = {
     "sync": {
         "include_done": False,
     },
+    "notify": {
+        "enabled": True,
+        "list": "Agent Glance",
+        "min_done": 2,
+    },
 }
 
 
@@ -29,6 +34,9 @@ class Config:
     board_list: str
     remctl_bin: str
     include_done: bool
+    notify_enabled: bool = False
+    notify_list: str = "Agent Glance"
+    notify_min_done: int = 2
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -72,4 +80,7 @@ def load_config(explicit: str | Path | None = None) -> Config:
         board_list=board_list,
         remctl_bin=str(rem["remctl_bin"]),
         include_done=bool(sync.get("include_done", False)),
+        notify_enabled=bool(raw["notify"].get("enabled", True)),
+        notify_list=str(raw["notify"].get("list") or "Agent Glance"),
+        notify_min_done=int(raw["notify"].get("min_done", 2)),
     )

@@ -10,3 +10,9 @@ remctl_bin = "remctl"
 
 [sync]
 include_done = false
+
+[notify]
+# One summary reminder when a batch of tasks finishes; removed on the next sync.
+enabled = true
+list = "Agent Glance"
+min_done = 2

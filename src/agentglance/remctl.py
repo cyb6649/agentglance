@@ -121,6 +121,9 @@ class RemCTL:
     def mark_undone(self, reminder_id: str) -> None:
         self.run(["undone", str(reminder_id), "--json"], check=False)
 
+    def delete(self, reminder_id: str) -> None:
+        self.run(["delete", str(reminder_id), "--force", "--json"], check=False)
+
     @staticmethod
     def _to_reminder(item: dict[str, Any], list_name: str) -> Reminder:
         # add --json returns a UUID in `id` and the stable numeric id in
