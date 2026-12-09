@@ -105,30 +105,43 @@ echo "Checking Task Master project..."
 echo "Preparing reminder lists..."
 "$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" install
 
-echo "Registering Codex hooks..."
-"$PYTHON_BIN" - "$CODEX_HOME/hooks.json" "$PROJECT_DIR/src" "$PYTHON_BIN" <<'PY'
+CLAUDE_SETTINGS=""
+if [ -d "${CLAUDE_HOME:-$HOME/.claude}" ]; then
+  CLAUDE_SETTINGS="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
+  [ -f "$CLAUDE_SETTINGS" ] && cp "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS.bak-agentglance-$STAMP"
+fi
+
+echo "Registering hooks..."
+AGENTGLANCE_SRC="$PROJECT_DIR/src" AGENTGLANCE_PY="$PYTHON_BIN" \
+  "$PYTHON_BIN" - "$CODEX_HOME/hooks.json" "$CLAUDE_SETTINGS" <<'PY'
 import json
+import os
 import shlex
 import sys
 from pathlib import Path
 
-hooks_path = Path(sys.argv[1])
-src = sys.argv[2]
-python = sys.argv[3]
-data = json.loads(hooks_path.read_text(encoding="utf-8")) if hooks_path.exists() else {"hooks": {}}
-hooks = data.setdefault("hooks", {})
+src = os.environ["AGENTGLANCE_SRC"]
+python = os.environ["AGENTGLANCE_PY"]
 sync_cmd = f'PYTHONPATH={shlex.quote(src)} {shlex.quote(python)} -m agentglance.cli sync --optional'
 
-def install(event, group):
-    groups = hooks.get(event, [])
-    groups = [g for g in groups if not any("agentglance.cli" in str(h.get("command", "")) for h in g.get("hooks", []))]
-    groups.append(group)
-    hooks[event] = groups
+for raw in sys.argv[1:]:
+    if not raw:
+        continue
+    path = Path(raw)
+    data = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    hooks = data.setdefault("hooks", {})
 
-install("SessionStart", {"hooks": [{"type": "command", "command": sync_cmd, "timeout": 20}]})
-install("Stop", {"hooks": [{"type": "command", "command": sync_cmd, "timeout": 20}]})
-hooks_path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-print("hooks registered")
+    def install(event):
+        groups = hooks.get(event, [])
+        groups = [g for g in groups if not any("agentglance.cli" in str(h.get("command", "")) for h in g.get("hooks", []))]
+        groups.append({"hooks": [{"type": "command", "command": sync_cmd, "timeout": 20}]})
+        hooks[event] = groups
+
+    install("SessionStart")
+    install("Stop")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"hooks registered: {path}")
 PY
 
 echo "Running initial sync..."

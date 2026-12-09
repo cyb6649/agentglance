@@ -1,39 +1,46 @@
 #!/usr/bin/env bash
-# Remove agentglance hooks from Codex. Reminders and task data are left untouched.
+# Remove agentglance hooks from Codex and Claude Code. Reminders and task data are left untouched.
 set -euo pipefail
 
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
-HOOKS="$CODEX_HOME/hooks.json"
-[ -f "$HOOKS" ] || { echo "no hooks.json; nothing to remove"; exit 0; }
+CLAUDE_HOOKS="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
 
 STAMP="$(date +%Y%m%d-%H%M%S)"
-cp "$HOOKS" "$HOOKS.bak-agentglance-uninstall-$STAMP"
 
-python3 - "$HOOKS" <<'PY'
+python3 - "$CODEX_HOME/hooks.json" "$CLAUDE_HOOKS" "$STAMP" <<'PY'
 import json
 import sys
 from pathlib import Path
 
-path = Path(sys.argv[1])
-data = json.loads(path.read_text(encoding="utf-8"))
-changed = False
-for event in ("SessionStart", "Stop"):
-    groups = data.get("hooks", {}).get(event, [])
-    kept = []
-    for group in groups:
-        hooks = [h for h in group.get("hooks", []) if "agentglance.cli" not in str(h.get("command", ""))]
-        if len(hooks) != len(group.get("hooks", [])):
-            changed = True
-        if hooks:
-            group["hooks"] = hooks
-            kept.append(group)
+stamp = sys.argv[3]
+for raw in sys.argv[1:3]:
+    path = Path(raw)
+    if not path.exists():
+        print(f"skip: {path} not found")
+        continue
+    original = path.read_text(encoding="utf-8")
+    data = json.loads(original)
+    changed = False
+    for event in ("SessionStart", "Stop"):
+        groups = data.get("hooks", {}).get(event, [])
+        kept = []
+        for group in groups:
+            hooks = [h for h in group.get("hooks", []) if "agentglance.cli" not in str(h.get("command", ""))]
+            if len(hooks) != len(group.get("hooks", [])):
+                changed = True
+            if hooks:
+                group["hooks"] = hooks
+                kept.append(group)
+        if changed:
+            data["hooks"][event] = kept
     if changed:
-        data["hooks"][event] = kept
-if changed:
-    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    print("agentglance hooks removed")
-else:
-    print("no agentglance hooks found")
+        path.with_suffix(path.suffix + f".bak-agentglance-uninstall-{stamp}").write_text(
+            original, encoding="utf-8"
+        )
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        print(f"agentglance hooks removed: {path}")
+    else:
+        print(f"no agentglance hooks found: {path}")
 PY
 
 echo "Reminders and task data were left untouched."

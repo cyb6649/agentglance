@@ -4,9 +4,9 @@
 
 Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud — leave the desk and still know where things stand.
 
-It is not another to-do app. Task Master stays the single source of truth and Reminders is a read-only mirror: checking a reminder does not write back, and sync runs at the start and end of each Codex session — not live.
+It is not another to-do app. Task Master stays the single source of truth and Reminders is a read-only mirror: checking a reminder does not write back, and sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.1.1.
+macOS only. v0.2.0.
 
 ## What it does
 
@@ -16,7 +16,7 @@ macOS only. v0.1.1.
 - Leaves notes empty for pending tasks; other tasks get just the status word, in Chinese or English to match the task text.
 - Sets a due time from priority, text length, dependencies and release-related keywords.
 - Checks a reminder off once when a task turns done; nothing after that.
-- Runs automatically from Codex `SessionStart` and `Stop` hooks.
+- Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
 
 ## What it does not do
 
@@ -32,7 +32,7 @@ macOS only. v0.1.1.
 - Node.js 18+ — only needed if the installer has to add Task Master.
 - Task Master 0.43.1 project data (`.taskmaster/tasks/tasks.json`). The installer asks before installing Task Master; non-interactive runs need `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`.
 - RemCTL CLI for Reminders access: https://github.com/viticci/remctl/releases — check that `remctl doctor --for-agent --json` works.
-- Codex hooks for automatic sync.
+- Codex hooks, Claude Code hooks, or dsh for automatic sync.
 
 ## Install
 
@@ -54,6 +54,8 @@ The installer writes `agentglance.toml`, creates the Reminders list, and registe
 
 The hook is generic: it runs in every Codex session but syncs only where an `agentglance.toml` exists, so multiple projects can coexist.
 
+If `~/.claude` exists, the same installer also registers `SessionStart` and `Stop` hooks in `~/.claude/settings.json`. Other settings there are left alone.
+
 Re-running keeps an existing `agentglance.toml`. To pick another list name:
 
 ```bash
@@ -69,6 +71,17 @@ bash ~/agentglance/scripts/uninstall.sh
 ```
 
 This removes the hooks only. Reminders and task data are untouched.
+
+## dsh
+
+dsh has no shell hooks; it takes a Cordis plugin. `integrations/dsh` is that plugin: it waits for a session to go quiet, then runs sync in that session's directory.
+
+```bash
+bash ~/agentglance/scripts/install-dsh.sh            # most recent non-desktop profile
+bash ~/agentglance/scripts/install-dsh.sh desktop    # DeepSeekRuntime desktop app
+```
+
+Restart dsh afterwards. For the desktop app the script links the plugin into the profile and appends one entry to `cordis.patch.yml`; to remove it, delete that `agentglance` entry and the `node_modules/agentglance-dsh` link, then restart.
 
 ## Commands
 
