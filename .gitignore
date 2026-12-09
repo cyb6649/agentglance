@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+agentglance.toml
+.agentglance/
+*.log
+.DS_Store
+node_modules/

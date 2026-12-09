@@ -1,0 +1,12 @@
+[taskmaster]
+project_root = "."
+tasks_file = ".taskmaster/tasks/tasks.json"
+tag = "master"
+
+[reminders]
+# Empty means: one Reminders list per project, named after the project root.
+board_list = ""
+remctl_bin = "remctl"
+
+[sync]
+include_done = false
