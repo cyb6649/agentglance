@@ -36,7 +36,7 @@ else
   if [ -z "$BOARD_LIST_NAME" ]; then
     DEFAULT_LIST="$(basename "$TARGET_PROJECT")"
     if [ -t 0 ]; then
-      printf 'Reminders 列表名（直接回车用 %s）: ' "$DEFAULT_LIST"
+      printf 'Reminders list name [%s]: ' "$DEFAULT_LIST"
       read -r BOARD_LIST_NAME || true
     fi
     BOARD_LIST_NAME="${BOARD_LIST_NAME:-$DEFAULT_LIST}"

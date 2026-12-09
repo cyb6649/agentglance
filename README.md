@@ -2,62 +2,47 @@
 
 ![Agent Glance on iPhone](docs/assets/screenshot.png)
 
-你的 agent 在 Task Master 里拆任务、推进度。Agent Glance 把任务当前的状态同步进 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上——人离开电脑，也知道干到哪了。
+Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud — leave the desk and still know where things stand.
 
-它不是新的 todo 系统。Task Master 里的 todo 是唯一事实源，Reminders 是一面只读的镜子：在提醒事项里改状态不会回写到 Task Master；同步发生在每次 Codex 会话开始和结束，不是逐秒直播。
+It is not another to-do app. Task Master stays the single source of truth and Reminders is a read-only mirror: checking a reminder does not write back, and sync runs at the start and end of each Codex session — not live.
 
-**English:** Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Watch through iCloud. Task Master stays the single source of truth; Reminders is read-only, synced at the start and end of each Codex session — not live. macOS only.
+macOS only. v0.1.1.
 
-## 状态
+## What it does
 
-当前为 v0.1.1，已实现并验证。仅支持 macOS。设计见：
+- Reads tasks from a Task Master project.
+- Syncs them into one Reminders list per project.
+- Uses the task title as-is — no `TM-x` prefixes.
+- Leaves notes empty for pending tasks; other tasks get just the status word, in Chinese or English to match the task text.
+- Sets a due time from priority, text length, dependencies and release-related keywords.
+- Checks a reminder off once when a task turns done; nothing after that.
+- Runs automatically from Codex `SessionStart` and `Stop` hooks.
 
-- [PRD](docs/PRD.md)
-- [项目计划书](docs/PROJECT_PLAN.md)
+## What it does not do
 
-## 第一版做什么
+- No dispatching work from the Reminders inbox.
+- No Backlog.md integration.
+- No editing task state from Reminders.
+- No MCP server, no daemon, no EventKit.
 
-- 从 Task Master 读取任务。
-- 同步到 Apple Reminders 的**项目列表**：一个项目一个列表。
-- 标题直接使用 Task Master 任务标题，不加 `TM-x` 前缀。
-- pending 备注为空；非 pending 只写状态。中英文按任务文本自动判断。
-- 根据优先级、复杂度线索和依赖关系设置到期提醒；任务从非 done 变 done 时只打勾一次，随后不同步。
-- 由 Codex `SessionStart` 和 `Stop` hooks 自动触发。
+## Requirements
 
-## 第一版不做什么
+- macOS.
+- Python 3.11+ (`tomllib`).
+- Node.js 18+ — only needed if the installer has to add Task Master.
+- Task Master 0.43.1 project data (`.taskmaster/tasks/tasks.json`). The installer asks before installing Task Master; non-interactive runs need `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`.
+- RemCTL CLI for Reminders access: https://github.com/viticci/remctl/releases — check that `remctl doctor --for-agent --json` works.
+- Codex hooks for automatic sync.
 
-- 不从 Reminders Inbox 派活。
-- 不接 Backlog.md。
-- 不让用户通过 Reminders 直接改任务状态。
-- 不写 MCP server、不做常驻 daemon、不碰 EventKit。
+## Install
 
-## 依赖
-
-- **macOS**。
-- **Python 3.11+**（代码使用 `tomllib`）。
-- **Node.js 18+**，仅用于自动安装 Task Master。
-- **Task Master `0.43.1`** 的项目 todo 数据（`.taskmaster/tasks/tasks.json`）。缺失时安装脚本会先询问是否在本机安装；非交互环境需设置 `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`。
-- **RemCTL CLI**，负责 Apple Reminders 权限和读写。先安装 RemCTL：
-  - https://github.com/viticci/remctl/releases
-  - 安装后确认 `remctl doctor --for-agent --json` 正常
-- **Codex hooks**，用于自动同步。
-
-## 命令
-
-```text
-agentglance doctor
-agentglance sync
-```
-
-## 使用
-
-先 clone 到固定位置。hook 里写的是这个目录的绝对路径，装好后不要移动或删除它。
+Clone once to a stable path. Hooks store this absolute path, so don't move or delete it afterwards.
 
 ```bash
 git clone https://github.com/cyb6649/agentglance.git ~/agentglance
 ```
 
-然后 cd 到**你自己的、已经初始化 Task Master 的项目目录**，再运行安装脚本。不要在 clone 目录里跑：
+Then `cd` into your own Task Master project — not the clone — and run the installer:
 
 ```bash
 cd /path/to/your/project
@@ -65,25 +50,40 @@ PYTHONPATH="$HOME/agentglance/src" python3 -m agentglance.cli doctor
 bash "$HOME/agentglance/scripts/install.sh"
 ```
 
-安装脚本会写 `agentglance.toml`，创建项目提醒事项列表，并把 `agentglance sync` 注册为 Codex `SessionStart` 和 `Stop` hooks。
+The installer writes `agentglance.toml`, creates the Reminders list, and registers `agentglance sync` as Codex `SessionStart` and `Stop` hooks.
 
-安装的是一个**通用 hook**：它在任意 Codex 会话里运行，但只在当前目录存在 `agentglance.toml` 时同步。因此多个项目可以共存，不会互相覆盖。
+The hook is generic: it runs in every Codex session but syncs only where an `agentglance.toml` exists, so multiple projects can coexist.
 
-重跑安装脚本不会覆盖已有的 `agentglance.toml`；要换列表名，用 `BOARD_LIST_NAME=新名字 bash scripts/install.sh`。
-
-Codex 需要你在 `/hooks` 里信任新 hook；新会话开始生效。
-
-卸载：
+Re-running keeps an existing `agentglance.toml`. To pick another list name:
 
 ```bash
-bash /path/to/agentglance/scripts/uninstall.sh
+BOARD_LIST_NAME=my-project bash scripts/install.sh
 ```
 
-卸载只移除 hooks，不动提醒事项和任务数据。
+Trust the new hooks in `/hooks`; they take effect in the next session.
 
-## 测试
+Uninstall:
+
+```bash
+bash ~/agentglance/scripts/uninstall.sh
+```
+
+This removes the hooks only. Reminders and task data are untouched.
+
+## Commands
+
+```text
+agentglance doctor
+agentglance sync
+```
+
+## Tests
 
 ```bash
 cd ~/agentglance
 PYTHONPATH=src python3 -m unittest discover -s tests -v
 ```
+
+## 中文说明
+
+把 agent 在 Task Master 里的任务状态同步到 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上。Task Master 是唯一事实源，Reminders 是只读镜像：在提醒事项里勾选不会回写，同步发生在每次 Codex 会话开始和结束，不是实时。安装步骤同上。设计文档（中文）：[PRD](docs/PRD.md) · [项目计划书](docs/PROJECT_PLAN.md)。
