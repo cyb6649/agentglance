@@ -10,6 +10,8 @@ remctl_bin = "remctl"
 
 [sync]
 include_done = false
+# Reminders added to the project list become tasks.
+pull = true
 
 [notify]
 # One summary reminder when a batch of tasks finishes; removed on the next sync.

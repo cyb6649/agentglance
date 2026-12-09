@@ -4,9 +4,9 @@
 
 Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud — leave the desk and still know where things stand.
 
-It is not another to-do app. Task Master stays the single source of truth and Reminders is a read-only mirror: checking a reminder does not write back, and sync runs at the start and end of each agent session — not live.
+It is not another to-do app. Task Master stays the source of truth and Reminders is a mirror you can also write to: a reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.3.0.
+macOS only. v0.4.0.
 
 ## What it does
 
@@ -16,14 +16,15 @@ macOS only. v0.3.0.
 - Leaves notes empty for pending tasks; other tasks get just the status word, in Chinese or English to match the task text.
 - Sets a due time from priority, text length, dependencies and release-related keywords.
 - Checks a reminder off once when a task turns done; nothing after that.
+- A reminder you add to the project list yourself becomes a new task (your notes become its description). Completed reminders are left alone.
 - On a finished batch — two or more tasks done in one sync, or the whole project done — leaves one summary reminder in a separate list, rings once, and removes it on the next sync. Overnight runs ring at 09:00.
 - Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
 
 ## What it does not do
 
-- No dispatching work from the Reminders inbox.
+- No editing an existing task from Reminders: changing its title or checking it off does not write back.
+- No system Inbox support; add reminders to the project list instead.
 - No Backlog.md integration.
-- No editing task state from Reminders.
 - No MCP server, no daemon, no EventKit.
 
 ## Requirements

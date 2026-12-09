@@ -9,7 +9,7 @@ from .log import Logger, NULL_LOGGER
 from .models import Task, is_done
 from .notes import task_notes
 from .remctl import RemCTL, Reminder
-from .taskmaster import attach_reminder, read_tasks_file, write_tasks_file
+from .taskmaster import attach_reminder, read_tasks_file, task_from_raw, write_tasks_file
 
 
 class Syncer:
@@ -20,10 +20,15 @@ class Syncer:
 
     def sync(self) -> dict[str, int]:
         data, tasks = read_tasks_file(self.config.tasks_file, self.config.tag)
+        self.remctl.ensure_list(self.config.board_list)
         by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
         stats = {"created": 0, "updated": 0, "completed": 0}
         done_titles: list[str] = []
+        if self.config.pull_enabled:
+            tasks, pulled = self._pull(data, tasks, by_id)
+            stats["created"] += pulled
+            by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
         # A task that just became done is marked completed once, then drops out.
         for task in tasks:
@@ -37,8 +42,6 @@ class Syncer:
                 done_titles.append(task.title)
 
         visible = tasks if self.config.include_done else [t for t in tasks if not is_done(t.status)]
-        self.remctl.ensure_list(self.config.board_list)
-
         board = self.remctl.show_list(self.config.board_list, include_completed=True)
         by_id = {r.id: r for r in board if r.id}
 
@@ -86,6 +89,46 @@ class Syncer:
         if self.config.notify_enabled:
             self._notify(done_titles, tasks)
         return stats
+
+    def _pull(self, data: dict, tasks: list[Task], board: dict[str, Reminder]) -> tuple[list[Task], int]:
+        """Turn reminders the user added to the board into tasks."""
+        context = data.setdefault(self.config.tag, {})
+        raw_tasks = context.setdefault("tasks", [])
+        linked = {str((t.reminder or {}).get("id") or "") for t in tasks}
+        unlinked = {t.title: t for t in tasks if not str((t.reminder or {}).get("id") or "")}
+        next_id = max([int(t.id) for t in tasks if str(t.id).isdigit()] or [0]) + 1
+        stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+        pulled = 0
+
+        for reminder in board.values():
+            rid = str(reminder.id or "")
+            if not rid or rid in linked or reminder.completed or not reminder.title.strip():
+                continue
+            existing = unlinked.pop(reminder.title, None)
+            if existing is None:
+                raw = {
+                    "id": str(next_id),
+                    "title": reminder.title,
+                    "description": reminder.notes,
+                    "details": "",
+                    "testStrategy": "",
+                    "priority": "medium",
+                    "dependencies": [],
+                    "status": "pending",
+                    "subtasks": [],
+                }
+                next_id += 1
+                raw_tasks.append(raw)
+                existing = task_from_raw(raw)
+                tasks.append(existing)
+                pulled += 1
+            if existing is None:
+                continue
+            link = {"list": self.config.board_list, "id": rid, "synced_at": stamp, "last_status": existing.status}
+            attach_reminder(data, self.config.tag, existing.id, link)
+            existing.reminder = link
+            self.log.log("info", "pulled reminder", title=reminder.title, id=rid)
+        return tasks, pulled
 
     def _notify(self, done_titles: list[str], tasks: list[Task]) -> None:
         """Ring once when a batch finishes; drop the previous ring first."""
