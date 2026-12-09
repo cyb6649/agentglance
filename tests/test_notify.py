@@ -24,7 +24,7 @@ class FakeRemCTL:
 
     def add(self, title, list_name, notes="", due=None, alarm=None):
         self.seq += 1
-        row = Reminder(id=str(self.seq), title=title, notes=notes)
+        row = Reminder(id=str(self.seq), title=title, notes=notes, due=str(due or ""))
         self.lists.setdefault(list_name, []).append(row)
         return row
 
@@ -92,6 +92,27 @@ class NotifyTest(unittest.TestCase):
         self.assertIn("2", alerts[0].title)
         self.assertIn("Alpha", alerts[0].notes)
 
+    def test_chinese_tasks_get_chinese_alert(self):
+        self.write_tasks([{"id": 1, "title": "写完文档", "status": "pending"}])
+        Syncer(self.config, self.remctl).sync()
+        self.set_status([1], "done")
+        Syncer(self.config, self.remctl).sync()
+        titles = [r.title for r in self.remctl.lists["Agent Glance"]]
+        self.assertTrue(any("项目完成" in t for t in titles), titles)
+
+    def test_alert_survives_a_sync_before_its_alarm(self):
+        self.write_tasks([
+            {"id": 1, "title": "Alpha", "status": "pending"},
+            {"id": 2, "title": "Beta", "status": "pending"},
+        ])
+        Syncer(self.config, self.remctl).sync()
+        self.set_status([1, 2], "done")
+        Syncer(self.config, self.remctl).sync()
+        Syncer(self.config, self.remctl).sync()
+
+        alerts = [r for r in self.remctl.lists["Agent Glance"] if r.title.startswith("Done") or r.title.startswith("Project")]
+        self.assertEqual(len(alerts), 1)
+
     def test_single_done_stays_quiet(self):
         self.write_tasks([
             {"id": 1, "title": "Alpha", "status": "pending"},
@@ -109,9 +130,10 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         alerts = self.remctl.lists["Agent Glance"]
         self.assertEqual(len(alerts), 1)
-        self.assertIn("项目完成", alerts[0].title)
+        self.assertIn("Project finished", alerts[0].title)
 
     def test_previous_alert_is_removed_on_next_sync(self):
+        self.remctl.lists.setdefault("Agent Glance", []).append(Reminder(id="999", title="给猫喂药"))
         self.write_tasks([
             {"id": 1, "title": "Alpha", "status": "pending"},
             {"id": 2, "title": "Beta", "status": "pending"},
@@ -119,9 +141,11 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         self.set_status([1, 2], "done")
         Syncer(self.config, self.remctl).sync()
-        self.assertEqual(len(self.remctl.lists["Agent Glance"]), 1)
+        alerts = [r for r in self.remctl.lists["Agent Glance"] if r.title != "给猫喂药"]
+        self.assertEqual(len(alerts), 1)
+        alerts[0].due = "2020-01-01T00:00"
         Syncer(self.config, self.remctl).sync()
-        self.assertEqual(self.remctl.lists["Agent Glance"], [])
+        self.assertEqual([r.title for r in self.remctl.lists["Agent Glance"]], ["给猫喂药"])
 
 
 class AlertTimeTest(unittest.TestCase):

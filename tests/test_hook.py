@@ -10,6 +10,10 @@ class HookDecisionTest(unittest.TestCase):
         self.assertIn("2 个任务", decision["reason"])
         self.assertIn("写周报", decision["reason"])
 
+    def test_english_tasks_get_english_reason(self):
+        decision = hook_decision(["Write the README", "Ship v1"], False)
+        self.assertIn("2 new task(s)", decision["reason"])
+
     def test_silent_without_new_tasks(self):
         self.assertIsNone(hook_decision([], False))
 

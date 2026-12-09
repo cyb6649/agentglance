@@ -20,6 +20,7 @@ class Reminder:
     notes: str = ""
     completed: bool = False
     list_name: str = ""
+    due: str = ""
 
 
 class RemCTL:
@@ -137,4 +138,5 @@ class RemCTL:
             notes=str(item.get("notes") or ""),
             completed=bool(item.get("completed")),
             list_name=str(item.get("list") or item.get("list_name") or list_name),
+            due=str(item.get("dueDate") or item.get("due") or ""),
         )

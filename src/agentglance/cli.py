@@ -8,6 +8,7 @@ import sys
 from . import __version__
 from .config import find_config, load_config
 from .log import Logger
+from .models import detect_locale
 from .remctl import RemCTL, RemCTLError
 from .sync import Syncer
 
@@ -73,12 +74,14 @@ def hook_decision(pulled: list[str], stop_hook_active: bool) -> dict | None:
     """Keep the agent going when Reminders delivered new work mid-session."""
     if not pulled or stop_hook_active:
         return None
+    names = "、".join(pulled[:5])
+    if detect_locale(" ".join(pulled)) == "zh":
+        reason = f"提醒事项里新派了 {len(pulled)} 个任务：{names}。已同步进任务列表，请接着推进它们。"
+    else:
+        reason = f"{len(pulled)} new task(s) from Reminders: {', '.join(pulled[:5])}. Continue with them."
     return {
         "decision": "block",
-        "reason": (
-            f"提醒事项里新派了 {len(pulled)} 个任务：{'、'.join(pulled[:5])}。"
-            "已同步进任务列表，请接着推进它们。"
-        ),
+        "reason": reason,
     }
 
 

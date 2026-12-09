@@ -1,15 +1,19 @@
 from __future__ import annotations
 
+import re
 from datetime import datetime
-from typing import Iterable
 
 from .config import Config
 from .due import alert_time, alarm_arg, due_arg, suggested_due
 from .log import Logger, NULL_LOGGER
-from .models import Task, is_done
+from .models import Task, detect_locale, is_done
 from .notes import task_notes
 from .remctl import RemCTL, Reminder
 from .taskmaster import attach_reminder, read_tasks_file, task_from_raw, write_tasks_file
+
+ALERT_RE = re.compile(
+    r"^(本轮完成 \d+ 个任务|项目完成 · \d+ 个任务|Done: \d+ tasks|Project finished · \d+ tasks)$"
+)
 
 
 class Syncer:
@@ -29,7 +33,6 @@ class Syncer:
         self.last_pulled = []
         if self.config.pull_enabled:
             tasks, pulled = self._pull(data, tasks, by_id)
-            stats["created"] += len(pulled)
             stats["pulled"] = len(pulled)
             self.last_pulled = pulled
             by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
@@ -42,12 +45,11 @@ class Syncer:
             previous_status = str((task.reminder or {}).get("last_status") or "")
             if reminder is not None and previous_status and previous_status != task.status and not reminder.completed:
                 self.remctl.mark_done(reminder.id)
+                reminder.completed = True
                 stats["completed"] += 1
                 done_titles.append(task.title)
 
         visible = tasks if self.config.include_done else [t for t in tasks if not is_done(t.status)]
-        board = self.remctl.show_list(self.config.board_list, include_completed=True)
-        by_id = {r.id: r for r in board if r.id}
 
         for task in visible:
             reminder = self._find_reminder(task, by_id)
@@ -66,6 +68,7 @@ class Syncer:
                 stats["created"] += 1
                 if is_done(task.status):
                     self.remctl.mark_done(reminder.id)
+                    reminder.completed = True
                     stats["completed"] += 1
                     done_titles.append(task.title)
             else:
@@ -76,6 +79,7 @@ class Syncer:
                     self.remctl.mark_undone(reminder.id)
                 if not reminder.completed and is_done(task.status):
                     self.remctl.mark_done(reminder.id)
+                    reminder.completed = True
                     stats["completed"] += 1
                     done_titles.append(task.title)
 
@@ -141,7 +145,7 @@ class Syncer:
         try:
             self.remctl.ensure_list(self.config.notify_list)
             for old in self.remctl.show_list(self.config.notify_list, include_completed=True):
-                if old.id:
+                if old.id and ALERT_RE.match(old.title) and self._alert_has_rung(old.due):
                     self.remctl.delete(old.id)
 
             count = len(done_titles)
@@ -150,7 +154,11 @@ class Syncer:
                 return
 
             when = alert_time()
-            title = f"项目完成 · {count} 个任务" if project_done else f"本轮完成 {count} 个任务"
+            zh = detect_locale(" ".join(done_titles)) == "zh"
+            if project_done:
+                title = f"项目完成 · {count} 个任务" if zh else f"Project finished · {count} tasks"
+            else:
+                title = f"本轮完成 {count} 个任务" if zh else f"Done: {count} tasks"
             self.remctl.add(
                 title,
                 self.config.notify_list,
@@ -160,6 +168,19 @@ class Syncer:
             )
         except Exception as exc:  # notifications must never break the sync
             self.log.log("warn", "notify failed", error=str(exc))
+
+    @staticmethod
+    def _alert_has_rung(due: str) -> bool:
+        """Keep an alert until its alarm time passed; a fast follow-up sync must not eat it."""
+        if not due:
+            return False
+        try:
+            when = datetime.fromisoformat(due.replace("Z", "+00:00"))
+        except ValueError:
+            return False
+        if when.tzinfo is None:
+            when = when.astimezone()
+        return when <= datetime.now().astimezone()
 
     def _find_reminder(self, task: Task, by_id: dict[str, Reminder]) -> Reminder | None:
         reminder_id = str((task.reminder or {}).get("id") or "")

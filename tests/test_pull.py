@@ -22,7 +22,7 @@ class FakeRemCTL:
 
     def add(self, title, list_name, notes="", due=None, alarm=None):
         self.seq += 1
-        row = Reminder(id=str(self.seq), title=title, notes=notes)
+        row = Reminder(id=str(self.seq), title=title, notes=notes, due=str(due or ""))
         self.lists.setdefault(list_name, []).append(row)
         return row
 
