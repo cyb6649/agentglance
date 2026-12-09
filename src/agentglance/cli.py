@@ -22,6 +22,11 @@ def cmd_doctor(args) -> int:
     problems = []
     if not config.tasks_file.exists():
         problems.append(f"missing tasks file: {config.tasks_file}")
+    else:
+        try:
+            json.loads(config.tasks_file.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            problems.append(f"invalid tasks file: {exc}")
     if not shutil.which(config.remctl_bin):
         problems.append(f"missing remctl: {config.remctl_bin}")
     print(json.dumps({
@@ -65,12 +70,6 @@ def cmd_install(args) -> int:
         print(f"agentglance: install failed: {exc}", file=sys.stderr)
         return 1
     print("reminder lists ready")
-    print("Codex hook registration is handled by scripts/install.sh")
-    return 0
-
-
-def cmd_uninstall(args) -> int:
-    print("Codex hook removal is handled by scripts/uninstall.sh")
     return 0
 
 
@@ -84,7 +83,6 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--optional", action="store_true", help="no-op when no agentglance.toml is present")
     sync.set_defaults(func=cmd_sync)
     sub.add_parser("install").set_defaults(func=cmd_install)
-    sub.add_parser("uninstall").set_defaults(func=cmd_uninstall)
     return parser
 
 

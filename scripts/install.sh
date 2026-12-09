@@ -2,15 +2,25 @@
 # Install Agent Glance into the current Codex setup.
 set -euo pipefail
 
-PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
-TARGET_PROJECT="$(pwd)"
+TARGET_PROJECT="$(pwd -P)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
+
+if [ "$TARGET_PROJECT" = "$PROJECT_DIR" ]; then
+  echo "Run this from the Task Master project you want to sync, not from the agentglance clone." >&2
+  echo "Usage: cd /path/to/your/project && bash /path/to/agentglance/scripts/install.sh" >&2
+  exit 1
+fi
 
 [ -f "$CODEX_HOME/hooks.json" ] && cp "$CODEX_HOME/hooks.json" "$CODEX_HOME/hooks.json.bak-agentglance-$STAMP"
 [ -f "$CODEX_HOME/config.toml" ] && cp "$CODEX_HOME/config.toml" "$CODEX_HOME/config.toml.bak-agentglance-$STAMP"
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
+if ! PYTHON_BIN="$(command -v "$PYTHON_BIN")"; then
+  echo "python3 not found. Install Python 3.11 or newer." >&2
+  exit 1
+fi
 export PYTHONPATH="$PROJECT_DIR/src${PYTHONPATH:+:$PYTHONPATH}"
 
 if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3, 11) else 1)'; then
@@ -19,12 +29,18 @@ if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,
 fi
 
 BOARD_LIST_NAME="${BOARD_LIST_NAME:-}"
-if [ -z "$BOARD_LIST_NAME" ]; then
-  if [ -t 0 ]; then
-    printf 'Reminders 列表名（直接回车用 Agent 待办同步项目）: '
-    read -r BOARD_LIST_NAME || true
+if [ -f "$TARGET_PROJECT/agentglance.toml" ] && [ -z "$BOARD_LIST_NAME" ]; then
+  KEEP_CONFIG=1
+else
+  KEEP_CONFIG=0
+  if [ -z "$BOARD_LIST_NAME" ]; then
+    DEFAULT_LIST="$(basename "$TARGET_PROJECT")"
+    if [ -t 0 ]; then
+      printf 'Reminders 列表名（直接回车用 %s）: ' "$DEFAULT_LIST"
+      read -r BOARD_LIST_NAME || true
+    fi
+    BOARD_LIST_NAME="${BOARD_LIST_NAME:-$DEFAULT_LIST}"
   fi
-  BOARD_LIST_NAME="${BOARD_LIST_NAME:-Agent 待办同步项目}"
 fi
 
 echo "Checking Task Master..."
@@ -40,6 +56,10 @@ if [ ! -f "$TARGET_PROJECT/.taskmaster/tasks/tasks.json" ]; then
     fi
   fi
   echo "Installing and initializing Task Master..."
+  if ! command -v npm >/dev/null 2>&1; then
+    echo "Node.js (npm) is required to install Task Master: https://nodejs.org/" >&2
+    exit 1
+  fi
   if [ ! -x "$TARGET_PROJECT/node_modules/.bin/task-master" ]; then
     [ -f "$TARGET_PROJECT/package.json" ] || (cd "$TARGET_PROJECT" && npm init -y >/dev/null)
     (cd "$TARGET_PROJECT" && npm install task-master-ai@0.43.1 --no-audit --no-fund)
@@ -58,7 +78,11 @@ if [ -z "$REMCTL_PATH" ]; then
   exit 1
 fi
 
-cat > "$TARGET_PROJECT/agentglance.toml" <<EOF
+if [ "$KEEP_CONFIG" = 1 ]; then
+  echo "Keeping existing agentglance.toml (set BOARD_LIST_NAME to rewrite it)."
+else
+  [ -f "$TARGET_PROJECT/agentglance.toml" ] && cp "$TARGET_PROJECT/agentglance.toml" "$TARGET_PROJECT/agentglance.toml.bak-$STAMP"
+  cat > "$TARGET_PROJECT/agentglance.toml" <<EOF
 [taskmaster]
 project_root = "$TARGET_PROJECT"
 tasks_file = ".taskmaster/tasks/tasks.json"
@@ -73,9 +97,10 @@ board_list = "$BOARD_LIST_NAME"
 remctl_bin = "$REMCTL_PATH"
 
 EOF
+fi
 
 echo "Checking Task Master project..."
-"$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" doctor || true
+"$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" doctor || echo "warning: doctor reported problems" >&2
 
 echo "Preparing reminder lists..."
 "$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" install
@@ -107,7 +132,10 @@ print("hooks registered")
 PY
 
 echo "Running initial sync..."
-"$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" sync || true
+if ! "$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" sync; then
+  echo "Initial sync failed. Hooks are registered and will retry on the next Codex session." >&2
+  exit 1
+fi
 
 echo
 echo "Installed. In Codex, review/trust the new hooks in /hooks and start a new session."

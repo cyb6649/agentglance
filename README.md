@@ -10,7 +10,7 @@
 
 ## 状态
 
-当前为 v0.1，已实现并验证。仅支持 macOS。Reminders 是 Task Master 的单向视图，不要直接在 Reminders 里改状态。设计见：
+当前为 v0.1.1，已实现并验证。仅支持 macOS。Reminders 是 Task Master 的单向视图，不要直接在 Reminders 里改状态。设计见：
 
 - [PRD](docs/PRD.md)
 - [项目计划书](docs/PROJECT_PLAN.md)
@@ -35,7 +35,8 @@
 
 - **macOS**。
 - **Python 3.11+**（代码使用 `tomllib`）。
-- **Task Master `0.43.1`** 的项目 todo 数据。安装脚本检测到缺失时会先询问是否安装；非交互环境需设置 `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`。
+- **Node.js 18+**，仅用于自动安装 Task Master。
+- **Task Master `0.43.1`** 的项目 todo 数据（`.taskmaster/tasks/tasks.json`）。缺失时安装脚本会先询问是否在本机安装；非交互环境需设置 `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`。
 - **RemCTL CLI**，负责 Apple Reminders 权限和读写。先安装 RemCTL：
   - https://github.com/viticci/remctl/releases
   - 安装后确认 `remctl doctor --for-agent --json` 正常
@@ -46,22 +47,29 @@
 ```text
 agentglance doctor
 agentglance sync
-agentglance install
-agentglance uninstall
 ```
 
 ## 使用
 
-在一个已经初始化 Task Master 的项目目录里：
+先 clone 到固定位置。hook 里写的是这个目录的绝对路径，装好后不要移动或删除它。
 
 ```bash
-PYTHONPATH=/path/to/agentglance/src python3 -m agentglance.cli doctor
-bash /path/to/agentglance/scripts/install.sh
+git clone https://github.com/cyb6649/agentglance.git ~/agentglance
+```
+
+然后 cd 到**你自己的、已经初始化 Task Master 的项目目录**，再运行安装脚本。不要在 clone 目录里跑：
+
+```bash
+cd /path/to/your/project
+PYTHONPATH="$HOME/agentglance/src" python3 -m agentglance.cli doctor
+bash "$HOME/agentglance/scripts/install.sh"
 ```
 
 安装脚本会写 `agentglance.toml`，创建项目提醒事项列表，并把 `agentglance sync` 注册为 Codex `SessionStart` 和 `Stop` hooks。
 
 安装的是一个**通用 hook**：它在任意 Codex 会话里运行，但只在当前目录存在 `agentglance.toml` 时同步。因此多个项目可以共存，不会互相覆盖。
+
+重跑安装脚本不会覆盖已有的 `agentglance.toml`；要换列表名，用 `BOARD_LIST_NAME=新名字 bash scripts/install.sh`。
 
 Codex 需要你在 `/hooks` 里信任新 hook；新会话开始生效。
 
@@ -72,3 +80,10 @@ bash /path/to/agentglance/scripts/uninstall.sh
 ```
 
 卸载只移除 hooks，不动提醒事项和任务数据。
+
+## 测试
+
+```bash
+cd ~/agentglance
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+```

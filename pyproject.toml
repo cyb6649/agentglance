@@ -1,9 +1,22 @@
 [project]
 name = "agentglance"
-version = "0.1.0"
+version = "0.1.1"
 description = "Project to-do progress projection into Apple Reminders"
+readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }
+authors = [{ name = "cyb6649" }]
+keywords = ["task-master", "apple-reminders", "icloud", "codex", "macos"]
+classifiers = [
+  "Environment :: MacOS X",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+]
+
+[project.urls]
+Homepage = "https://github.com/cyb6649/agentglance"
+Issues = "https://github.com/cyb6649/agentglance/issues"
 
 [project.scripts]
 agentglance = "agentglance.cli:main"
