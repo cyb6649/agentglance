@@ -123,6 +123,7 @@ from pathlib import Path
 src = os.environ["AGENTGLANCE_SRC"]
 python = os.environ["AGENTGLANCE_PY"]
 sync_cmd = f'PYTHONPATH={shlex.quote(src)} {shlex.quote(python)} -m agentglance.cli sync --optional'
+stop_cmd = sync_cmd + " --hook"
 
 for raw in sys.argv[1:]:
     if not raw:
@@ -134,7 +135,8 @@ for raw in sys.argv[1:]:
     def install(event):
         groups = hooks.get(event, [])
         groups = [g for g in groups if not any("agentglance.cli" in str(h.get("command", "")) for h in g.get("hooks", []))]
-        groups.append({"hooks": [{"type": "command", "command": sync_cmd, "timeout": 20}]})
+        command = stop_cmd if event == "Stop" else sync_cmd
+        groups.append({"hooks": [{"type": "command", "command": command, "timeout": 20}]})
         hooks[event] = groups
 
     install("SessionStart")

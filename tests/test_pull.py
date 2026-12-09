@@ -78,7 +78,10 @@ class PullTest(unittest.TestCase):
 
     def test_reminder_added_by_user_becomes_task(self):
         self.remctl.add("Pick a name", "Board", notes="something short")
-        Syncer(self.config, self.remctl).sync()
+        syncer = Syncer(self.config, self.remctl)
+        stats = syncer.sync()
+        self.assertEqual(stats["pulled"], 1)
+        self.assertEqual(syncer.last_pulled, ["Pick a name"])
 
         tasks = self.tasks()
         self.assertEqual(len(tasks), 1)

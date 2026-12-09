@@ -51,12 +51,35 @@ def cmd_sync(args) -> int:
         remctl = RemCTL(config.remctl_bin, logger=logger)
         syncer = Syncer(config, remctl, logger)
         stats = syncer.sync()
+        if getattr(args, "hook", False):
+            payload = {}
+            try:
+                payload = json.loads(sys.stdin.read() or "{}") or {}
+            except json.JSONDecodeError:
+                payload = {}
+            decision = hook_decision(syncer.last_pulled, bool(payload.get("stop_hook_active")))
+            if decision:
+                print(json.dumps(decision, ensure_ascii=False))
+            return 0
         print(json.dumps(stats, ensure_ascii=False))
         return 0
     except (RemCTLError, OSError, ValueError) as exc:
         logger.log("error", "sync failed", error=str(exc))
         print(f"agentglance: sync failed: {exc}", file=sys.stderr)
         return 1
+
+
+def hook_decision(pulled: list[str], stop_hook_active: bool) -> dict | None:
+    """Keep the agent going when Reminders delivered new work mid-session."""
+    if not pulled or stop_hook_active:
+        return None
+    return {
+        "decision": "block",
+        "reason": (
+            f"提醒事项里新派了 {len(pulled)} 个任务：{'、'.join(pulled[:5])}。"
+            "已同步进任务列表，请接着推进它们。"
+        ),
+    }
 
 
 def cmd_install(args) -> int:
@@ -81,6 +104,7 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser("doctor").set_defaults(func=cmd_doctor)
     sync = sub.add_parser("sync")
     sync.add_argument("--optional", action="store_true", help="no-op when no agentglance.toml is present")
+    sync.add_argument("--hook", action="store_true", help="Stop-hook mode: block stopping when new tasks arrived")
     sync.set_defaults(func=cmd_sync)
     sub.add_parser("install").set_defaults(func=cmd_install)
     return parser

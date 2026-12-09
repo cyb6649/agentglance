@@ -17,17 +17,21 @@ class Syncer:
         self.config = config
         self.remctl = remctl
         self.log = logger or NULL_LOGGER
+        self.last_pulled: list[str] = []
 
     def sync(self) -> dict[str, int]:
         data, tasks = read_tasks_file(self.config.tasks_file, self.config.tag)
         self.remctl.ensure_list(self.config.board_list)
         by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
-        stats = {"created": 0, "updated": 0, "completed": 0}
+        stats = {"created": 0, "updated": 0, "completed": 0, "pulled": 0}
         done_titles: list[str] = []
+        self.last_pulled = []
         if self.config.pull_enabled:
             tasks, pulled = self._pull(data, tasks, by_id)
-            stats["created"] += pulled
+            stats["created"] += len(pulled)
+            stats["pulled"] = len(pulled)
+            self.last_pulled = pulled
             by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
         # A task that just became done is marked completed once, then drops out.
@@ -90,7 +94,7 @@ class Syncer:
             self._notify(done_titles, tasks)
         return stats
 
-    def _pull(self, data: dict, tasks: list[Task], board: dict[str, Reminder]) -> tuple[list[Task], int]:
+    def _pull(self, data: dict, tasks: list[Task], board: dict[str, Reminder]) -> tuple[list[Task], list[str]]:
         """Turn reminders the user added to the board into tasks."""
         context = data.setdefault(self.config.tag, {})
         raw_tasks = context.setdefault("tasks", [])
@@ -98,7 +102,7 @@ class Syncer:
         unlinked = {t.title: t for t in tasks if not str((t.reminder or {}).get("id") or "")}
         next_id = max([int(t.id) for t in tasks if str(t.id).isdigit()] or [0]) + 1
         stamp = datetime.now().astimezone().isoformat(timespec="seconds")
-        pulled = 0
+        pulled: list[str] = []
 
         for reminder in board.values():
             rid = str(reminder.id or "")
@@ -121,7 +125,7 @@ class Syncer:
                 raw_tasks.append(raw)
                 existing = task_from_raw(raw)
                 tasks.append(existing)
-                pulled += 1
+                pulled.append(reminder.title)
             if existing is None:
                 continue
             link = {"list": self.config.board_list, "id": rid, "synced_at": stamp, "last_status": existing.status}
