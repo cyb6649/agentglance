@@ -2,15 +2,15 @@
 
 ![Agent Glance on iPhone](docs/assets/screenshot.png)
 
-把 Task Master 项目里的 todo 投影到 Apple Reminders，让 agent 的任务一眼出现在 iCloud 提醒事项里。
+你的 agent 在 Task Master 里拆任务、推进度。Agent Glance 把任务当前的状态同步进 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上——人离开电脑，也知道干到哪了。
 
-这不是新的 todo 系统。项目里的 todo 是唯一事实源，Apple Reminders 只是给用户看的进度板。
+它不是新的 todo 系统。Task Master 里的 todo 是唯一事实源，Reminders 是一面只读的镜子：在提醒事项里改状态不会回写到 Task Master；同步发生在每次 Codex 会话开始和结束，不是逐秒直播。
 
-**English:** Mirror your Task Master project to-dos into Apple Reminders. Task Master stays the single source of truth; Reminders is a read-only progress board that reaches iPhone and Watch through iCloud. macOS only.
+**English:** Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Watch through iCloud. Task Master stays the single source of truth; Reminders is read-only, synced at the start and end of each Codex session — not live. macOS only.
 
 ## 状态
 
-当前为 v0.1.1，已实现并验证。仅支持 macOS。Reminders 是 Task Master 的单向视图，不要直接在 Reminders 里改状态。设计见：
+当前为 v0.1.1，已实现并验证。仅支持 macOS。设计见：
 
 - [PRD](docs/PRD.md)
 - [项目计划书](docs/PROJECT_PLAN.md)
