@@ -1,5 +1,7 @@
 # Agent Glance
 
+[![CI](https://github.com/cyb6649/agentglance/actions/workflows/ci.yml/badge.svg)](https://github.com/cyb6649/agentglance/actions/workflows/ci.yml)
+
 ![Agent Glance on iPhone](docs/assets/screenshot.png)
 
 Your agent breaks work down in Task Master. Agent Glance mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud — leave the desk and still know where things stand.
