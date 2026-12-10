@@ -103,7 +103,6 @@ echo "Checking Task Master project..."
 "$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" doctor || echo "warning: doctor reported problems" >&2
 
 echo "Preparing reminder lists..."
-"$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" install
 
 CLAUDE_SETTINGS=""
 if [ -d "${CLAUDE_HOME:-$HOME/.claude}" ]; then

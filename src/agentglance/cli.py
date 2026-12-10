@@ -85,20 +85,6 @@ def hook_decision(pulled: list[str], stop_hook_active: bool) -> dict | None:
     }
 
 
-def cmd_install(args) -> int:
-    config = load_config(args.config)
-    logger = _logger(config)
-    remctl = RemCTL(config.remctl_bin, logger=logger)
-    try:
-        remctl.ensure_list(config.board_list)
-    except RemCTLError as exc:
-        logger.log("error", "install failed", error=str(exc))
-        print(f"agentglance: install failed: {exc}", file=sys.stderr)
-        return 1
-    print("reminder lists ready")
-    return 0
-
-
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="agentglance", description="Agent Glance: Task Master to iCloud Reminders")
     parser.add_argument("--version", action="version", version=__version__)
@@ -109,7 +95,6 @@ def build_parser() -> argparse.ArgumentParser:
     sync.add_argument("--optional", action="store_true", help="no-op when no agentglance.toml is present")
     sync.add_argument("--hook", action="store_true", help="Stop-hook mode: block stopping when new tasks arrived")
     sync.set_defaults(func=cmd_sync)
-    sub.add_parser("install").set_defaults(func=cmd_install)
     return parser
 
 

@@ -8,7 +8,7 @@ from .due import alert_time, alarm_arg, due_arg, suggested_due
 from .log import Logger, NULL_LOGGER
 from .models import Task, detect_locale, is_done
 from .notes import task_notes
-from .remctl import RemCTL, Reminder
+from .remctl import RemCTL, RemCTLError, Reminder
 from .taskmaster import attach_reminder, read_tasks_file, task_from_raw, write_tasks_file
 
 ALERT_RE = re.compile(
@@ -114,10 +114,14 @@ class Syncer:
                 continue
             existing = unlinked.pop(reminder.title, None)
             if existing is None:
+                try:
+                    notes = self.remctl.get(rid).notes
+                except RemCTLError:
+                    notes = reminder.notes
                 raw = {
                     "id": str(next_id),
                     "title": reminder.title,
-                    "description": reminder.notes,
+                    "description": notes,
                     "details": "",
                     "testStrategy": "",
                     "priority": "medium",
@@ -130,8 +134,6 @@ class Syncer:
                 existing = task_from_raw(raw)
                 tasks.append(existing)
                 pulled.append(reminder.title)
-            if existing is None:
-                continue
             link = {"list": self.config.board_list, "id": rid, "synced_at": stamp, "last_status": existing.status}
             attach_reminder(data, self.config.tag, existing.id, link)
             existing.reminder = link

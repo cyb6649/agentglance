@@ -20,6 +20,15 @@ class RemCTLTest(unittest.TestCase):
             row = client.add("x", "Agent Board")
         self.assertEqual(row.id, "42")
 
+    def test_get_reads_notes_from_info(self):
+        client = RemCTL(binary="remctl")
+        payload = {"id": 7, "title": "x", "notes": "line one\nline two", "dueDate": "2026-12-10T09:00:00"}
+        with patch.object(client, "run", return_value=payload) as run:
+            row = client.get("7")
+        self.assertEqual(run.call_args.args[0], ["info", "7", "--json"])
+        self.assertEqual(row.notes, "line one\nline two")
+        self.assertEqual(row.due, "2026-12-10T09:00:00")
+
     def test_missing_binary(self):
         client = RemCTL(binary="definitely-not-a-real-binary")
         with self.assertRaises(RemCTLError):

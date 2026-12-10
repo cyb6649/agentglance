@@ -8,7 +8,7 @@ Your agent breaks work down in Task Master. Agent Glance mirrors each task's cur
 
 It is not another to-do app. Task Master stays the source of truth and Reminders is a mirror you can also write to: a reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.6.0.
+macOS only. v0.6.1.
 
 ## What it does
 
@@ -55,7 +55,7 @@ PYTHONPATH="$HOME/agentglance/src" python3 -m agentglance.cli doctor
 bash "$HOME/agentglance/scripts/install.sh"
 ```
 
-The installer writes `agentglance.toml`, creates the Reminders list, and registers `agentglance sync` as Codex `SessionStart` and `Stop` hooks.
+The installer writes `agentglance.toml`, creates the Reminders list, and registers `python3 -m agentglance.cli sync --optional` as Codex `SessionStart` and `Stop` hooks.
 
 The hook is generic: it runs in every Codex session but syncs only where an `agentglance.toml` exists, so multiple projects can coexist.
 
@@ -64,7 +64,7 @@ If `~/.claude` exists, the same installer also registers `SessionStart` and `Sto
 Re-running keeps an existing `agentglance.toml`. To pick another list name:
 
 ```bash
-BOARD_LIST_NAME=my-project bash scripts/install.sh
+BOARD_LIST_NAME=my-project bash "$HOME/agentglance/scripts/install.sh"
 ```
 
 Trust the new hooks in `/hooks`; they take effect in the next session.
@@ -90,9 +90,9 @@ Restart dsh afterwards. For the desktop app the script links the plugin into the
 
 ## Commands
 
-```text
-agentglance doctor
-agentglance sync
+```bash
+PYTHONPATH="$HOME/agentglance/src" python3 -m agentglance.cli doctor
+PYTHONPATH="$HOME/agentglance/src" python3 -m agentglance.cli sync
 ```
 
 ## Tests
@@ -104,4 +104,4 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 ## 中文说明
 
-把 agent 在 Task Master 里的任务状态同步到 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上。Task Master 是唯一事实源，Reminders 是只读镜像：在提醒事项里勾选不会回写，同步发生在每次 Codex 会话开始和结束，不是实时。安装步骤同上。设计文档（中文）：[PRD](docs/PRD.md) · [项目计划书](docs/PROJECT_PLAN.md)。
+把 agent 在 Task Master 里的任务状态同步到 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上。Task Master 是唯一事实源，Reminders 是单向视图：在提醒事项里新加的条目会变成任务（备注进任务描述），勾选完成不会回写，不会改任务状态，同步发生在每次 Codex 会话开始和结束，不是实时。安装步骤同上。设计文档（中文）：[PRD](docs/PRD.md) · [项目计划书](docs/PROJECT_PLAN.md)。

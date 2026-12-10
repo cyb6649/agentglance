@@ -52,8 +52,7 @@ agentglance/
 ```text
 agentglance doctor
 agentglance sync
-agentglance install
-agentglance uninstall
+（卸载是 scripts/uninstall.sh，不是子命令）
 ```
 
 ## 4. 已完成阶段

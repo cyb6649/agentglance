@@ -17,8 +17,20 @@ class FakeRemCTL:
         self.lists.setdefault(name, [])
 
     def show_list(self, name, include_completed=False):
+        # real remctl show/export omit notes; only info returns them
         rows = self.lists.get(name, [])
-        return [r for r in rows if include_completed or not r.completed]
+        return [
+            Reminder(id=r.id, title=r.title, completed=r.completed, due=r.due)
+            for r in rows
+            if include_completed or not r.completed
+        ]
+
+    def get(self, reminder_id):
+        for rows in self.lists.values():
+            for row in rows:
+                if row.id == str(reminder_id):
+                    return row
+        raise AssertionError(reminder_id)
 
     def add(self, title, list_name, notes="", due=None, alarm=None):
         self.seq += 1

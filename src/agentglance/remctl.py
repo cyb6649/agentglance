@@ -46,8 +46,10 @@ class RemCTL:
             )
         except subprocess.TimeoutExpired as exc:
             raise RemCTLError(f"remctl timed out: {' '.join(args)}") from exc
-        if result.returncode != 0 and check:
-            raise RemCTLError(f"remctl failed ({result.returncode}): {result.stderr.strip()}")
+        if result.returncode != 0:
+            if check:
+                raise RemCTLError(f"remctl failed ({result.returncode}): {result.stderr.strip()}")
+            self.log.log("warn", "remctl failed", args=" ".join(args), error=result.stderr.strip()[:200])
         stdout = result.stdout.strip()
         if not stdout and check:
             raise RemCTLError(f"remctl returned no JSON: {' '.join(args)}")
@@ -86,6 +88,11 @@ class RemCTL:
         data = self.run(args)
         items = data.get("items", []) if isinstance(data, dict) else data
         return [self._to_reminder(item, name) for item in (items or []) if isinstance(item, dict)]
+
+    def get(self, reminder_id: str) -> Reminder:
+        # show/export drop notes; info keeps them, so pull reads through here.
+        data = self.run(["info", str(reminder_id), "--json"])
+        return self._to_reminder(data if isinstance(data, dict) else {}, "")
 
     def add(self, title: str, list_name: str, notes: str = "", due: str | None = None, alarm: str | None = None) -> Reminder:
         args = ["add", title, "--list", list_name, "--notes", notes, "--json"]
