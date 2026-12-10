@@ -8,7 +8,7 @@ Your agent breaks work down in Task Master and does the work in Codex, Claude Co
 
 It is not another to-do app. Task Master stays the source of truth; Reminders is a one-way view plus an input tray. A reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.8.1.
+macOS only. v0.9.0.
 
 ## What it does
 
@@ -22,6 +22,7 @@ macOS only. v0.8.1.
 - A reminder you add to the project list yourself becomes a new task (your notes become its description). Completed reminders are left alone.
 - That means the project list is shared: private reminders you keep in the same list get pulled into Task Master too. Give the tool its own list if that matters.
 - Add a task mid-run and the Stop hook blocks the end of the turn, handing the new task to the agent so it keeps going instead of stopping. (Codex and Claude Code; dsh can only queue it for the next prompt.)
+- Completion loop: when a task is really done, the agent should call `task-master set-status <id> done`; as a fallback, the Stop hook also accepts one explicit line `TASK_DONE: <id>` (or `TASK_DONE: 1,2`) in the final message and marks those existing unfinished tasks done before syncing. Natural-language "done" is never guessed.
 - On a finished batch — two or more tasks done in one sync, or the whole project done — leaves one summary reminder in a separate list, rings once, and is removed after it has rung. Overnight runs ring at 09:00. The alert and hook message follow the tasks' language.
 - Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
 

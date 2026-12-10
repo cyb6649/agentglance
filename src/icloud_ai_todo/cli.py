@@ -7,10 +7,12 @@ import sys
 
 from . import __version__
 from .config import find_config, load_config
+from .done_marker import parse_done_ids
 from .log import Logger
 from .models import detect_locale
 from .remctl import RemCTL, RemCTLError
 from .sync import Syncer
+from .taskmaster import mark_tasks_done
 
 
 def _logger(config) -> Logger:
@@ -49,15 +51,25 @@ def cmd_sync(args) -> int:
     try:
         if not config.tasks_file.exists():
             raise FileNotFoundError(f"missing tasks file: {config.tasks_file}")
-        remctl = RemCTL(config.remctl_bin, logger=logger)
-        syncer = Syncer(config, remctl, logger)
-        stats = syncer.sync()
         if getattr(args, "hook", False):
-            payload = {}
             try:
                 payload = json.loads(sys.stdin.read() or "{}") or {}
             except json.JSONDecodeError:
                 payload = {}
+            if not bool(payload.get("stop_hook_active")):
+                changed = mark_tasks_done(
+                    config.tasks_file,
+                    config.tag,
+                    parse_done_ids(payload.get("last_assistant_message")),
+                )
+                if changed:
+                    logger.log("info", "marked tasks done", ids=",".join(changed))
+        else:
+            payload = {}
+        remctl = RemCTL(config.remctl_bin, logger=logger)
+        syncer = Syncer(config, remctl, logger)
+        stats = syncer.sync()
+        if getattr(args, "hook", False):
             decision = hook_decision(syncer.last_pulled, bool(payload.get("stop_hook_active")))
             if decision:
                 print(json.dumps(decision, ensure_ascii=False))

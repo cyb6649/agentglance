@@ -57,3 +57,19 @@ def attach_reminder(data: dict[str, Any], tag: str, task_id: str, reminder: dict
             raw["reminder"] = reminder
             return True
     return False
+
+
+def mark_tasks_done(path: Path, tag: str, ids: list[str]) -> list[str]:
+    """Mark existing, unfinished tasks as done. Returns the ids actually changed."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    context = data.get(tag) or {}
+    wanted = {str(i) for i in ids}
+    changed: list[str] = []
+    for raw in context.get("tasks") or []:
+        rid = str(raw.get("id", ""))
+        if rid in wanted and str(raw.get("status", "")).lower() != "done":
+            raw["status"] = "done"
+            changed.append(rid)
+    if changed:
+        write_tasks_file(path, data)
+    return changed
