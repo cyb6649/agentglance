@@ -72,7 +72,8 @@ class Syncer:
                     stats["completed"] += 1
                     done_titles.append(task.title)
             else:
-                if reminder.title != title or reminder.notes != notes:
+                # show --json omits notes; comparing them re-arms the alarm every sync.
+                if reminder.title != title:
                     self.remctl.edit(reminder.id, title=title, notes=notes, due=due, alarm="15m")
                     stats["updated"] += 1
                 if reminder.completed and not is_done(task.status):
@@ -116,7 +117,7 @@ class Syncer:
                 reminder = current.get(title)
                 if reminder is None:
                     self.remctl.add(title, self.config.global_list, notes=notes, due=due, alarm="15m")
-                elif not reminder.completed and (reminder.notes != notes or reminder.due != due):
+                elif not reminder.completed and reminder.due != due:
                     self.remctl.edit(reminder.id, notes=notes, due=due, alarm="15m")
         except Exception as exc:
             self.log.log("warn", "global view failed", error=str(exc))

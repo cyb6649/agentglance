@@ -29,6 +29,7 @@ class FakeRemCTL:
         return reminder
 
     def edit(self, reminder_id, title=None, notes=None, due=None, alarm=None):
+        self.edit_calls = getattr(self, "edit_calls", 0) + 1
         r = self.reminders[str(reminder_id)]
         if title is not None:
             r.title = title
@@ -85,6 +86,12 @@ class SyncerTest(unittest.TestCase):
         stats2 = Syncer(self.config, self.remctl).sync()
         self.assertEqual(stats2["created"], 0)
         self.assertEqual(len(self.remctl.done_calls), 1)
+
+    def test_repeated_sync_does_not_rearm_alarm(self):
+        Syncer(self.config, self.remctl).sync()
+        self.remctl.edit_calls = 0
+        Syncer(self.config, self.remctl).sync()
+        self.assertEqual(getattr(self.remctl, "edit_calls", 0), 0)
 
 
 if __name__ == "__main__":

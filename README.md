@@ -8,7 +8,7 @@ Your agent breaks work down in Task Master and does the work in Codex, Claude Co
 
 It is not another to-do app. Task Master stays the source of truth; Reminders is a one-way view plus an input tray. A reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.8.0.
+macOS only. v0.8.1.
 
 ## What it does
 
