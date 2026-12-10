@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Register agentglance with dsh (DeepSeekRuntime): install a small Cordis plugin
+# Register icloud-ai-todo with dsh (DeepSeekRuntime): install a small Cordis plugin
 # into one profile and mount it. Restart dsh afterwards.
 set -euo pipefail
 
@@ -21,8 +21,8 @@ PROFILE_DIR="$DSH_HOME/profiles/$PROFILE"
 PATCH="$PROFILE_DIR/cordis.patch.yml"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
-[ -f "$PATCH" ] && cp "$PATCH" "$PATCH.bak-agentglance-$STAMP"
-[ -f "$PROFILE_DIR/package.json" ] && cp "$PROFILE_DIR/package.json" "$PROFILE_DIR/package.json.bak-agentglance-$STAMP"
+[ -f "$PATCH" ] && cp "$PATCH" "$PATCH.bak-icloud-ai-todo-$STAMP"
+[ -f "$PROFILE_DIR/package.json" ] && cp "$PROFILE_DIR/package.json" "$PROFILE_DIR/package.json.bak-icloud-ai-todo-$STAMP"
 
 PYTHON_BIN="$(command -v python3 || true)"
 [ -n "$PYTHON_BIN" ] || { echo "python3 not found" >&2; exit 1; }
@@ -32,23 +32,23 @@ if [ "$PROFILE" = "desktop" ]; then
   # The CLI refuses plugin management for the Electron-owned profile, so link
   # the package where its loader resolves names from.
   mkdir -p "$PROFILE_DIR/node_modules"
-  ln -sfn "$PROJECT_DIR/integrations/dsh" "$PROFILE_DIR/node_modules/agentglance-dsh"
+  ln -sfn "$PROJECT_DIR/integrations/dsh" "$PROFILE_DIR/node_modules/icloud-ai-todo-dsh"
   echo "linked plugin into $PROFILE_DIR/node_modules"
 else
   dsh plugin --profile "$PROFILE" add "link:$PROJECT_DIR/integrations/dsh"
 fi
 
-if grep -q "agentglance-dsh" "$PATCH"; then
-  echo "agentglance entry already present in $PATCH"
+if grep -q "icloud-ai-todo-dsh" "$PATCH"; then
+  echo "icloud-ai-todo entry already present in $PATCH"
 else
   cat >> "$PATCH" <<EOF
 
-- id: agentglance
-  name: agentglance-dsh
+- id: icloud-ai-todo
+  name: icloud-ai-todo-dsh
   config:
-    command: "PYTHONPATH='$PROJECT_DIR/src' $PYTHON_BIN -m agentglance.cli sync --optional"
+    command: "PYTHONPATH='$PROJECT_DIR/src' $PYTHON_BIN -m icloud_ai_todo.cli sync --optional"
 EOF
-  echo "Added agentglance entry to $PATCH"
+  echo "Added icloud-ai-todo entry to $PATCH"
 fi
 
 if [ "$PROFILE" = "desktop" ]; then

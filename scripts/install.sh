@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Install Agent Glance into the current Codex setup.
+# Install iCloud AI Todo into the current Codex setup.
 set -euo pipefail
 
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
@@ -8,13 +8,13 @@ TARGET_PROJECT="$(pwd -P)"
 STAMP="$(date +%Y%m%d-%H%M%S)"
 
 if [ "$TARGET_PROJECT" = "$PROJECT_DIR" ]; then
-  echo "Run this from the Task Master project you want to sync, not from the agentglance clone." >&2
-  echo "Usage: cd /path/to/your/project && bash /path/to/agentglance/scripts/install.sh" >&2
+  echo "Run this from the Task Master project you want to sync, not from the icloud-ai-todo clone." >&2
+  echo "Usage: cd /path/to/your/project && bash /path/to/icloud-ai-todo/scripts/install.sh" >&2
   exit 1
 fi
 
-[ -f "$CODEX_HOME/hooks.json" ] && cp "$CODEX_HOME/hooks.json" "$CODEX_HOME/hooks.json.bak-agentglance-$STAMP"
-[ -f "$CODEX_HOME/config.toml" ] && cp "$CODEX_HOME/config.toml" "$CODEX_HOME/config.toml.bak-agentglance-$STAMP"
+[ -f "$CODEX_HOME/hooks.json" ] && cp "$CODEX_HOME/hooks.json" "$CODEX_HOME/hooks.json.bak-icloud-ai-todo-$STAMP"
+[ -f "$CODEX_HOME/config.toml" ] && cp "$CODEX_HOME/config.toml" "$CODEX_HOME/config.toml.bak-icloud-ai-todo-$STAMP"
 
 PYTHON_BIN="${PYTHON_BIN:-python3}"
 if ! PYTHON_BIN="$(command -v "$PYTHON_BIN")"; then
@@ -29,7 +29,7 @@ if ! "$PYTHON_BIN" -c 'import sys; raise SystemExit(0 if sys.version_info >= (3,
 fi
 
 BOARD_LIST_NAME="${BOARD_LIST_NAME:-}"
-if [ -f "$TARGET_PROJECT/agentglance.toml" ] && [ -z "$BOARD_LIST_NAME" ]; then
+if [ -f "$TARGET_PROJECT/icloud-ai-todo.toml" ] && [ -z "$BOARD_LIST_NAME" ]; then
   KEEP_CONFIG=1
 else
   KEEP_CONFIG=0
@@ -45,13 +45,13 @@ fi
 
 echo "Checking Task Master..."
 if [ ! -f "$TARGET_PROJECT/.taskmaster/tasks/tasks.json" ]; then
-  if [ "${AGENTGLANCE_AUTO_INSTALL_TASKMASTER:-0}" != "1" ]; then
+  if [ "${ICLOUD_AI_TODO_AUTO_INSTALL_TASKMASTER:-0}" != "1" ]; then
     if [ -t 0 ]; then
       printf 'Task Master not found. Install task-master-ai@0.43.1 now? [y/N] '
       read -r answer || true
-      case "$answer" in y|Y|yes|YES) ;; *) echo "Install Task Master first, or rerun with AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1." >&2; exit 1 ;; esac
+      case "$answer" in y|Y|yes|YES) ;; *) echo "Install Task Master first, or rerun with ICLOUD_AI_TODO_AUTO_INSTALL_TASKMASTER=1." >&2; exit 1 ;; esac
     else
-      echo "Task Master not found. Rerun with AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1 to install it." >&2
+      echo "Task Master not found. Rerun with ICLOUD_AI_TODO_AUTO_INSTALL_TASKMASTER=1 to install it." >&2
       exit 1
     fi
   fi
@@ -79,10 +79,10 @@ if [ -z "$REMCTL_PATH" ]; then
 fi
 
 if [ "$KEEP_CONFIG" = 1 ]; then
-  echo "Keeping existing agentglance.toml (set BOARD_LIST_NAME to rewrite it)."
+  echo "Keeping existing icloud-ai-todo.toml (set BOARD_LIST_NAME to rewrite it)."
 else
-  [ -f "$TARGET_PROJECT/agentglance.toml" ] && cp "$TARGET_PROJECT/agentglance.toml" "$TARGET_PROJECT/agentglance.toml.bak-$STAMP"
-  cat > "$TARGET_PROJECT/agentglance.toml" <<EOF
+  [ -f "$TARGET_PROJECT/icloud-ai-todo.toml" ] && cp "$TARGET_PROJECT/icloud-ai-todo.toml" "$TARGET_PROJECT/icloud-ai-todo.toml.bak-$STAMP"
+  cat > "$TARGET_PROJECT/icloud-ai-todo.toml" <<EOF
 [taskmaster]
 project_root = "$TARGET_PROJECT"
 tasks_file = ".taskmaster/tasks/tasks.json"
@@ -100,18 +100,18 @@ EOF
 fi
 
 echo "Checking Task Master project..."
-"$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" doctor || echo "warning: doctor reported problems" >&2
+"$PYTHON_BIN" -m icloud_ai_todo.cli --config "$TARGET_PROJECT/icloud-ai-todo.toml" doctor || echo "warning: doctor reported problems" >&2
 
 echo "Preparing reminder lists..."
 
 CLAUDE_SETTINGS=""
 if [ -d "${CLAUDE_HOME:-$HOME/.claude}" ]; then
   CLAUDE_SETTINGS="${CLAUDE_HOME:-$HOME/.claude}/settings.json"
-  [ -f "$CLAUDE_SETTINGS" ] && cp "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS.bak-agentglance-$STAMP"
+  [ -f "$CLAUDE_SETTINGS" ] && cp "$CLAUDE_SETTINGS" "$CLAUDE_SETTINGS.bak-icloud-ai-todo-$STAMP"
 fi
 
 echo "Registering hooks..."
-AGENTGLANCE_SRC="$PROJECT_DIR/src" AGENTGLANCE_PY="$PYTHON_BIN" \
+ICLOUD_AI_TODO_SRC="$PROJECT_DIR/src" ICLOUD_AI_TODO_PY="$PYTHON_BIN" \
   "$PYTHON_BIN" - "$CODEX_HOME/hooks.json" "$CLAUDE_SETTINGS" <<'PY'
 import json
 import os
@@ -119,9 +119,9 @@ import shlex
 import sys
 from pathlib import Path
 
-src = os.environ["AGENTGLANCE_SRC"]
-python = os.environ["AGENTGLANCE_PY"]
-sync_cmd = f'PYTHONPATH={shlex.quote(src)} {shlex.quote(python)} -m agentglance.cli sync --optional'
+src = os.environ["ICLOUD_AI_TODO_SRC"]
+python = os.environ["ICLOUD_AI_TODO_PY"]
+sync_cmd = f'PYTHONPATH={shlex.quote(src)} {shlex.quote(python)} -m icloud_ai_todo.cli sync --optional'
 stop_cmd = sync_cmd + " --hook"
 
 for raw in sys.argv[1:]:
@@ -133,7 +133,7 @@ for raw in sys.argv[1:]:
 
     def install(event):
         groups = hooks.get(event, [])
-        groups = [g for g in groups if not any("agentglance.cli" in str(h.get("command", "")) for h in g.get("hooks", []))]
+        groups = [g for g in groups if not any("icloud_ai_todo.cli" in str(h.get("command", "")) for h in g.get("hooks", []))]
         command = stop_cmd if event == "Stop" else sync_cmd
         groups.append({"hooks": [{"type": "command", "command": command, "timeout": 20}]})
         hooks[event] = groups
@@ -146,7 +146,7 @@ for raw in sys.argv[1:]:
 PY
 
 echo "Running initial sync..."
-if ! "$PYTHON_BIN" -m agentglance.cli --config "$TARGET_PROJECT/agentglance.toml" sync; then
+if ! "$PYTHON_BIN" -m icloud_ai_todo.cli --config "$TARGET_PROJECT/icloud-ai-todo.toml" sync; then
   echo "Initial sync failed. Hooks are registered and will retry on the next Codex session." >&2
   exit 1
 fi

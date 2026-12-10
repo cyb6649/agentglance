@@ -1,8 +1,8 @@
 import unittest
 from datetime import datetime
 
-from agentglance.due import due_arg, suggested_due
-from agentglance.models import Task
+from icloud_ai_todo.due import due_arg, suggested_due
+from icloud_ai_todo.models import Task
 
 
 def task(priority: str, complexity_text: str = "", dependencies=None) -> Task:

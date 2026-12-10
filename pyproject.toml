@@ -1,5 +1,5 @@
 [project]
-name = "agentglance"
+name = "icloud-ai-todo"
 version = "0.6.1"
 description = "Project to-do progress projection into Apple Reminders"
 readme = "README.md"
@@ -15,11 +15,11 @@ classifiers = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/cyb6649/agentglance"
-Issues = "https://github.com/cyb6649/agentglance/issues"
+Homepage = "https://github.com/cyb6649/icloud-ai-todo"
+Issues = "https://github.com/cyb6649/icloud-ai-todo/issues"
 
 [project.scripts]
-agentglance = "agentglance.cli:main"
+icloud-ai-todo = "icloud_ai_todo.cli:main"
 
 [build-system]
 requires = ["setuptools>=68"]

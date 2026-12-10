@@ -1,4 +1,4 @@
-# Agent Glance PRD
+# iCloud AI Todo PRD
 
 版本：v0.4  
 日期：2026-12-09  
@@ -21,7 +21,7 @@
 - 根据任务优先级自动设置提醒时间，并提前 15 分钟提醒。
 - 任务从非 done 变 done 时打勾一次，之后 done 任务不参与同步。
 - Codex `SessionStart` 和 `Stop` hook 自动触发同步。
-- 只注册一个通用 hook；它只在当前目录有 `agentglance.toml` 时同步，多个项目可共存。
+- 只注册一个通用 hook；它只在当前目录有 `icloud-ai-todo.toml` 时同步，多个项目可共存。
 - 任务对象里写回 reminder id、列表、同步时间和 due 时间。
 
 ### 2.2 不做什么
@@ -39,7 +39,7 @@
 ## 3. 用户流程
 
 1. 在 Task Master 项目中新增/修改任务。
-2. Codex 开会话或一轮结束时触发 `agentglance sync`。
+2. Codex 开会话或一轮结束时触发 `icloud-ai-todo sync`。
 3. 桥接器读取项目 todo。
 4. 按 reminder id 找到已有提醒；没有就新建。
 5. 更新标题、备注、完成状态和提醒时间。
@@ -137,12 +137,12 @@ Task Master 0.43.1 没有 due/deadline 字段。桥接器按优先级生成默�
 安装脚本做：
 
 1. 检查/初始化 Task Master。
-   - 缺失时先询问；非交互需 `AGENTGLANCE_AUTO_INSTALL_TASKMASTER=1`。
+   - 缺失时先询问；非交互需 `ICLOUD_AI_TODO_AUTO_INSTALL_TASKMASTER=1`。
 2. 主动询问或提供 Reminders 列表名。
-3. 写 `agentglance.toml`。
+3. 写 `icloud-ai-todo.toml`。
 4. 创建项目列表。
 5. 注册 Codex `SessionStart` / `Stop` hooks。
-   - 通用 hook，只在当前目录有 `agentglance.toml` 时同步。
+   - 通用 hook，只在当前目录有 `icloud-ai-todo.toml` 时同步。
 6. 跑一次初始同步。
 
 Codex 需要用户手动 `/hooks` 信任新 hook。

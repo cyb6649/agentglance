@@ -1,6 +1,6 @@
 import unittest
 
-from agentglance.models import Task, detect_locale, normalize_status, is_done
+from icloud_ai_todo.models import Task, detect_locale, normalize_status, is_done
 
 
 class ModelsTest(unittest.TestCase):

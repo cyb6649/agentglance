@@ -1,11 +1,11 @@
-// Cordis plugin for dsh: run agentglance sync shortly after a session goes
+// Cordis plugin for dsh: run icloud-ai-todo sync shortly after a session goes
 // quiet, in that session's project directory. No daemon, no per-turn cost.
 import { spawn } from 'node:child_process'
 
-export const name = 'agentglance'
+export const name = 'icloud-ai-todo'
 
 export function apply(ctx, config = {}) {
-  const command = config.command ?? 'agentglance sync --optional'
+  const command = config.command ?? 'icloud-ai-todo sync --optional'
   const delayMs = config.delayMs ?? 15000
   const timers = new Map()
 

@@ -4,10 +4,10 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 
-from agentglance.config import Config
-from agentglance.due import alert_time
-from agentglance.remctl import Reminder
-from agentglance.sync import Syncer
+from icloud_ai_todo.config import Config
+from icloud_ai_todo.due import alert_time
+from icloud_ai_todo.remctl import Reminder
+from icloud_ai_todo.sync import Syncer
 
 
 class FakeRemCTL:
@@ -60,7 +60,7 @@ class NotifyTest(unittest.TestCase):
             remctl_bin="remctl",
             include_done=False,
             notify_enabled=True,
-            notify_list="Agent Glance",
+            notify_list="iCloud AI Todo",
             notify_min_done=2,
         )
         self.remctl = FakeRemCTL()
@@ -87,7 +87,7 @@ class NotifyTest(unittest.TestCase):
         self.set_status([1, 2], "done")
         Syncer(self.config, self.remctl).sync()
 
-        alerts = self.remctl.lists["Agent Glance"]
+        alerts = self.remctl.lists["iCloud AI Todo"]
         self.assertEqual(len(alerts), 1)
         self.assertIn("2", alerts[0].title)
         self.assertIn("Alpha", alerts[0].notes)
@@ -97,7 +97,7 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         self.set_status([1], "done")
         Syncer(self.config, self.remctl).sync()
-        titles = [r.title for r in self.remctl.lists["Agent Glance"]]
+        titles = [r.title for r in self.remctl.lists["iCloud AI Todo"]]
         self.assertTrue(any("项目完成" in t for t in titles), titles)
 
     def test_alert_survives_a_sync_before_its_alarm(self):
@@ -110,7 +110,7 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         Syncer(self.config, self.remctl).sync()
 
-        alerts = [r for r in self.remctl.lists["Agent Glance"] if r.title.startswith("Done") or r.title.startswith("Project")]
+        alerts = [r for r in self.remctl.lists["iCloud AI Todo"] if r.title.startswith("Done") or r.title.startswith("Project")]
         self.assertEqual(len(alerts), 1)
 
     def test_single_done_stays_quiet(self):
@@ -121,19 +121,19 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         self.set_status([1], "done")
         Syncer(self.config, self.remctl).sync()
-        self.assertEqual(self.remctl.lists.get("Agent Glance"), [])
+        self.assertEqual(self.remctl.lists.get("iCloud AI Todo"), [])
 
     def test_project_done_notifies_even_for_one_task(self):
         self.write_tasks([{"id": 1, "title": "Only", "status": "pending"}])
         Syncer(self.config, self.remctl).sync()
         self.set_status([1], "done")
         Syncer(self.config, self.remctl).sync()
-        alerts = self.remctl.lists["Agent Glance"]
+        alerts = self.remctl.lists["iCloud AI Todo"]
         self.assertEqual(len(alerts), 1)
         self.assertIn("Project finished", alerts[0].title)
 
     def test_previous_alert_is_removed_on_next_sync(self):
-        self.remctl.lists.setdefault("Agent Glance", []).append(Reminder(id="999", title="给猫喂药"))
+        self.remctl.lists.setdefault("iCloud AI Todo", []).append(Reminder(id="999", title="给猫喂药"))
         self.write_tasks([
             {"id": 1, "title": "Alpha", "status": "pending"},
             {"id": 2, "title": "Beta", "status": "pending"},
@@ -141,11 +141,11 @@ class NotifyTest(unittest.TestCase):
         Syncer(self.config, self.remctl).sync()
         self.set_status([1, 2], "done")
         Syncer(self.config, self.remctl).sync()
-        alerts = [r for r in self.remctl.lists["Agent Glance"] if r.title != "给猫喂药"]
+        alerts = [r for r in self.remctl.lists["iCloud AI Todo"] if r.title != "给猫喂药"]
         self.assertEqual(len(alerts), 1)
         alerts[0].due = "2020-01-01T00:00"
         Syncer(self.config, self.remctl).sync()
-        self.assertEqual([r.title for r in self.remctl.lists["Agent Glance"]], ["给猫喂药"])
+        self.assertEqual([r.title for r in self.remctl.lists["iCloud AI Todo"]], ["给猫喂药"])
 
 
 class AlertTimeTest(unittest.TestCase):

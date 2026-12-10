@@ -1,4 +1,4 @@
-# Agent Glance 项目计划书
+# iCloud AI Todo 项目计划书
 
 版本：v0.3  
 日期：2026-12-09  
@@ -15,12 +15,12 @@
 - 根据优先级自动设置 due 时间 + 15 分钟 alarm。
 - 任务从非 done 变 done 时打勾一次，之后 done 任务不参与同步。
 - Codex `SessionStart` / `Stop` hook 自动同步。
-- 只注册一个通用 hook；只在当前有 `agentglance.toml` 的项目里同步。
+- 只注册一个通用 hook；只在当前有 `icloud-ai-todo.toml` 的项目里同步。
 
 ## 2. 文件结构
 
 ```text
-agentglance/
+icloud-ai-todo/
   README.md
   LICENSE
   pyproject.toml
@@ -29,7 +29,7 @@ agentglance/
   docs/PROJECT_PLAN.md
   scripts/install.sh
   scripts/uninstall.sh
-  src/agentglance/
+  src/icloud-ai-todo/
     cli.py
     config.py
     due.py
@@ -50,8 +50,8 @@ agentglance/
 ## 3. 当前命令
 
 ```text
-agentglance doctor
-agentglance sync
+icloud-ai-todo doctor
+icloud-ai-todo sync
 （卸载是 scripts/uninstall.sh，不是子命令）
 ```
 

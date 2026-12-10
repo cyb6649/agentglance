@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Remove agentglance hooks from Codex and Claude Code. Reminders and task data are left untouched.
+# Remove icloud-ai-todo hooks from Codex and Claude Code. Reminders and task data are left untouched.
 set -euo pipefail
 
 CODEX_HOME="${CODEX_HOME:-$HOME/.codex}"
@@ -25,7 +25,7 @@ for raw in sys.argv[1:3]:
         groups = data.get("hooks", {}).get(event, [])
         kept = []
         for group in groups:
-            hooks = [h for h in group.get("hooks", []) if "agentglance.cli" not in str(h.get("command", ""))]
+            hooks = [h for h in group.get("hooks", []) if "icloud_ai_todo.cli" not in str(h.get("command", ""))]
             if len(hooks) != len(group.get("hooks", [])):
                 changed = True
             if hooks:
@@ -34,13 +34,13 @@ for raw in sys.argv[1:3]:
         if changed:
             data["hooks"][event] = kept
     if changed:
-        path.with_suffix(path.suffix + f".bak-agentglance-uninstall-{stamp}").write_text(
+        path.with_suffix(path.suffix + f".bak-icloud-ai-todo-uninstall-{stamp}").write_text(
             original, encoding="utf-8"
         )
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-        print(f"agentglance hooks removed: {path}")
+        print(f"icloud-ai-todo hooks removed: {path}")
     else:
-        print(f"no agentglance hooks found: {path}")
+        print(f"no icloud-ai-todo hooks found: {path}")
 PY
 
 echo "Reminders and task data were left untouched."

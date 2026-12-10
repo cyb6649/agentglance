@@ -1,6 +1,6 @@
 import unittest
 
-from agentglance.cli import hook_decision
+from icloud_ai_todo.cli import hook_decision
 
 
 class HookDecisionTest(unittest.TestCase):

@@ -3,9 +3,9 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from agentglance.taskmaster import attach_reminder, read_tasks_file, write_tasks_file
-from agentglance.notes import task_notes
-from agentglance.taskmaster import task_from_raw
+from icloud_ai_todo.taskmaster import attach_reminder, read_tasks_file, write_tasks_file
+from icloud_ai_todo.notes import task_notes
+from icloud_ai_todo.taskmaster import task_from_raw
 
 
 class TaskMasterTest(unittest.TestCase):

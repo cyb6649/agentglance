@@ -3,8 +3,8 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
-agentglance.toml
-.agentglance/
+icloud-ai-todo.toml
+.icloud-ai-todo/
 *.log
 .DS_Store
 node_modules/

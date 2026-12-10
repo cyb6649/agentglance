@@ -4,9 +4,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock
 
-from agentglance.config import Config
-from agentglance.remctl import Reminder
-from agentglance.sync import Syncer
+from icloud_ai_todo.config import Config
+from icloud_ai_todo.remctl import Reminder
+from icloud_ai_todo.sync import Syncer
 
 
 class FakeRemCTL:

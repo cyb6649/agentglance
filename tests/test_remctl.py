@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from agentglance.remctl import RemCTL, RemCTLError
+from icloud_ai_todo.remctl import RemCTL, RemCTLError
 
 
 class RemCTLTest(unittest.TestCase):

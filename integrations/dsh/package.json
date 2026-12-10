@@ -1,7 +1,7 @@
 {
-  "name": "agentglance-dsh",
+  "name": "icloud-ai-todo-dsh",
   "version": "0.1.0",
-  "description": "dsh plugin that runs agentglance sync when sessions go quiet",
+  "description": "dsh plugin that runs icloud-ai-todo sync when sessions go quiet",
   "type": "module",
   "main": "plugin.js",
   "license": "MIT"
