@@ -1,6 +1,6 @@
 [project]
 name = "icloud-ai-todo"
-version = "0.6.1"
+version = "0.7.0"
 description = "Project to-do progress projection into Apple Reminders"
 readme = "README.md"
 requires-python = ">=3.11"

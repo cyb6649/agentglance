@@ -8,7 +8,7 @@ Your agent breaks work down in Task Master. iCloud AI Todo mirrors each task's c
 
 It is not another to-do app. Task Master stays the source of truth and Reminders is a mirror you can also write to: a reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.6.1.
+macOS only. v0.7.0.
 
 ## What it does
 
