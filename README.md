@@ -4,9 +4,9 @@
 
 ![iCloud AI Todo on iPhone](docs/assets/screenshot.png)
 
-Your agent breaks work down in Task Master and does the work in Codex, Claude Code, or dsh. iCloud AI Todo is the thin layer between the agent and you: it puts the current task state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud. You can see where things stand, add work from your phone, and get a nudge when a batch finishes — without opening the laptop.
+Agent tasks in iCloud: see progress on iPhone, add work from your phone, get a nudge when a batch finishes.
 
-It is not another to-do app. Task Master stays the source of truth; Reminders is a one-way view plus an input tray. A reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
+Task Master stays the source of truth. Codex, Claude Code, or dsh do the work. iCloud AI Todo is the thin layer that makes the work visible and interruptible from Apple Reminders. It is not a new to-do app and not live sync.
 
 macOS only. v0.9.0.
 
@@ -25,6 +25,10 @@ macOS only. v0.9.0.
 - Completion loop: when a task is really done, the agent should call `task-master set-status <id> done`; as a fallback, the Stop hook also accepts one explicit line `TASK_DONE: <id>` (or `TASK_DONE: 1,2`) in the final message and marks those existing unfinished tasks done before syncing. Natural-language "done" is never guessed.
 - On a finished batch — two or more tasks done in one sync, or the whole project done — leaves one summary reminder in a separate list, rings once, and is removed after it has rung. Overnight runs ring at 09:00. The alert and hook message follow the tasks' language.
 - Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
+
+## Details
+
+One Reminders list per project mirrors that project's tasks. A reminder you add to the project list becomes a task on the next sync; checking one off does not write back. The optional read-only "Today" list collects active tasks across projects. A finished batch leaves one alert that rings once and clears itself. Completion is explicit: `task-master set-status <id> done` or a final-message line `TASK_DONE: <id>`. Natural-language "done" is never guessed.
 
 ## What it does not do
 

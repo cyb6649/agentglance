@@ -1,14 +1,14 @@
 # iCloud AI Todo PRD
 
-版本：v0.5  
+版本：v0.6  
 日期：2026-12-09  
 状态：v0.1 已实现并验证
 
 ## 1. 定义
 
-一个本地开源薄层：站在 **Task Master**（任务事实源）和 **Codex / Claude Code / dsh**（执行 agent）之上，把任务状态送进 **iCloud / Apple Reminders**，让人在 iPhone / Watch 上看得见、能派活、能被通知。
+一个本地开源薄层：把 agent 的任务状态放进 iCloud。人可以在 iPhone / Watch 上看进度、派活、收到完成通知。
 
-项目里的 todo 是唯一事实源。Apple Reminders 是给用户看的进度/提醒视图，也是新增任务的入口；它不是第二个任务系统。
+Task Master 是事实源，Codex / Claude Code / dsh 负责干活，Apple Reminders 只是给人看的视图和新增任务的入口。它不是第二个任务系统。
 
 ## 2. 当前范围
 
@@ -24,6 +24,7 @@
 - 只注册一个通用 hook；它只在当前目录有 `icloud-ai-todo.toml` 时同步，多个项目可共存。
 - 任务对象里写回 reminder id、列表、同步时间和 due 时间。
 - 可选的「今日」全局列表：从配置里的多个 Task Master 项目读取未完成任务，按优先级和 due 时间排序，只读投影到单独列表。
+- 完成闭环只认显式动作：agent 调用 `task-master set-status <id> done`，或最终消息里写 `TASK_DONE: <id>`。不根据自然语言推断完成。
 
 ### 2.2 不做什么
 
