@@ -19,6 +19,7 @@ macOS only. v0.6.1.
 - Sets a due time from priority, text length, dependencies and release-related keywords.
 - Checks a reminder off once when a task turns done; nothing after that.
 - A reminder you add to the project list yourself becomes a new task (your notes become its description). Completed reminders are left alone.
+- That means the project list is shared: private reminders you keep in the same list get pulled into Task Master too. Give the tool its own list if that matters.
 - Add a task mid-run and the Stop hook blocks the end of the turn, handing the new task to the agent so it keeps going instead of stopping. (Codex and Claude Code; dsh can only queue it for the next prompt.)
 - On a finished batch — two or more tasks done in one sync, or the whole project done — leaves one summary reminder in a separate list, rings once, and is removed after it has rung. Overnight runs ring at 09:00. The alert and hook message follow the tasks' language.
 - Runs automatically from Codex or Claude Code `SessionStart` / `Stop` hooks, or from a dsh plugin.
