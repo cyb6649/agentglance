@@ -1,14 +1,14 @@
 # iCloud AI Todo PRD
 
-版本：v0.4  
+版本：v0.5  
 日期：2026-12-09  
 状态：v0.1 已实现并验证
 
 ## 1. 定义
 
-一个本地开源小工具：把 **Task Master 项目里的 todo** 投影到 **Apple Reminders**。
+一个本地开源薄层：站在 **Task Master**（任务事实源）和 **Codex / Claude Code / dsh**（执行 agent）之上，把任务状态送进 **iCloud / Apple Reminders**，让人在 iPhone / Watch 上看得见、能派活、能被通知。
 
-项目里的 todo 是唯一事实源。Apple Reminders 是给用户看的进度/提醒视图。
+项目里的 todo 是唯一事实源。Apple Reminders 是给用户看的进度/提醒视图，也是新增任务的入口；它不是第二个任务系统。
 
 ## 2. 当前范围
 
@@ -23,16 +23,17 @@
 - Codex `SessionStart` 和 `Stop` hook 自动触发同步。
 - 只注册一个通用 hook；它只在当前目录有 `icloud-ai-todo.toml` 时同步，多个项目可共存。
 - 任务对象里写回 reminder id、列表、同步时间和 due 时间。
+- 可选的「今日」全局列表：从配置里的多个 Task Master 项目读取未完成任务，按优先级和 due 时间排序，只读投影到单独列表。
 
 ### 2.2 不做什么
 
 - 不做 `Agent Done` 完成提醒列表。
 - 不做真子任务投影。
 - 不做里程碑/大目标层级。
-- 不做 `Agent Inbox` 派活。
 - 不做 Backlog.md adapter。
 - 不做 MCP server。
 - 不做常驻 daemon、LaunchAgent、文件监听。
+- 不从全局「今日」列表派活，不修改全局列表里的任务状态。
 - 不强制安装 Task Master：缺失时先询问，非交互需显式允许。
 - 不自己碰 EventKit；只使用 RemCTL CLI。
 

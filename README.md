@@ -4,11 +4,11 @@
 
 ![iCloud AI Todo on iPhone](docs/assets/screenshot.png)
 
-Your agent breaks work down in Task Master. iCloud AI Todo mirrors each task's current state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud — leave the desk and still know where things stand.
+Your agent breaks work down in Task Master and does the work in Codex, Claude Code, or dsh. iCloud AI Todo is the thin layer between the agent and you: it puts the current task state into Apple Reminders, so progress reaches your iPhone and Apple Watch through iCloud. You can see where things stand, add work from your phone, and get a nudge when a batch finishes — without opening the laptop.
 
-It is not another to-do app. Task Master stays the source of truth and Reminders is a mirror you can also write to: a reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
+It is not another to-do app. Task Master stays the source of truth; Reminders is a one-way view plus an input tray. A reminder you add to the project list becomes a task on the next sync; checking one off does not write back. Sync runs at the start and end of each agent session — not live.
 
-macOS only. v0.7.0.
+macOS only. v0.8.0.
 
 ## What it does
 
@@ -17,6 +17,7 @@ macOS only. v0.7.0.
 - Uses the task title as-is — no `TM-x` prefixes.
 - Leaves notes empty for pending tasks; other tasks get just the status word, in Chinese or English to match the task text.
 - Sets a due time from priority, text length, dependencies and release-related keywords.
+- Can build one opt-in "Today" list across several Task Master projects, sorted by priority and due time (read-only view).
 - Checks a reminder off once when a task turns done; nothing after that.
 - A reminder you add to the project list yourself becomes a new task (your notes become its description). Completed reminders are left alone.
 - That means the project list is shared: private reminders you keep in the same list get pulled into Task Master too. Give the tool its own list if that matters.
@@ -27,6 +28,7 @@ macOS only. v0.7.0.
 ## What it does not do
 
 - No editing an existing task from Reminders: changing its title or checking it off does not write back.
+- The global "Today" list is read-only: it never pulls tasks from there.
 - No system Inbox support; add reminders to the project list instead.
 - No Backlog.md integration.
 - No MCP server, no daemon, no EventKit.
@@ -105,4 +107,4 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 
 ## 中文说明
 
-把 agent 在 Task Master 里的任务状态同步到 Apple Reminders，经 iCloud 出现在 iPhone 和 Apple Watch 上。Task Master 是唯一事实源，Reminders 是单向视图：在提醒事项里新加的条目会变成任务（备注进任务描述），勾选完成不会回写，不会改任务状态，同步发生在每次 Codex 会话开始和结束，不是实时。安装步骤同上。设计文档（中文）：[PRD](docs/PRD.md) · [项目计划书](docs/PROJECT_PLAN.md)。
+把 agent 在 Task Master 里的任务和状态送到 iCloud，iPhone 和 Apple Watch 上看得见、能派活、能被通知。它不另造一套待办：Task Master 是事实源，Codex / Claude Code / dsh 负责干活，iCloud AI Todo 负责让人看得见、插得进手。项目列表里新加的条目会变成任务（备注进任务描述），勾选完成不会回写；可选的「今日」列表会汇总多个项目，但只读。同步发生在会话开始和结束，不是实时。安装步骤同上。设计文档（中文）：[PRD](docs/PRD.md) · [项目计划书](docs/PROJECT_PLAN.md)。

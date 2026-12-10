@@ -18,3 +18,10 @@ pull = true
 enabled = true
 list = "iCloud AI Todo"
 min_done = 2
+
+# Optional: a read-only list that collects active tasks from several projects.
+# Enable it in one place (typically the project you run most often).
+[global]
+enabled = false
+list = "iCloud AI Todo · 今日"
+projects = []

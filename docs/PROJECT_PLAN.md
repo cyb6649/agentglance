@@ -125,7 +125,7 @@ icloud-ai-todo sync
 - `config.example.toml` 无失效字段。
 - `scripts/install.sh` 支持 `BOARD_LIST_NAME`。
 - `scripts/uninstall.sh` 只移除 hooks，不删用户数据。
-- `tests/` 15 个测试通过。
+- `tests/` 35 个测试通过。
 - 首次提交信息清晰。
 
 ## 6. 明确不做

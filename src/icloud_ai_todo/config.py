@@ -24,6 +24,11 @@ DEFAULT_CONFIG = {
         "list": "iCloud AI Todo",
         "min_done": 2,
     },
+    "global": {
+        "enabled": False,
+        "list": "iCloud AI Todo · 今日",
+        "projects": [],
+    },
 }
 
 
@@ -39,6 +44,9 @@ class Config:
     notify_enabled: bool = False
     notify_list: str = "iCloud AI Todo"
     notify_min_done: int = 2
+    global_enabled: bool = False
+    global_list: str = "iCloud AI Todo · 今日"
+    global_projects: list[str] | None = None
 
 
 def _deep_merge(base: dict, override: dict) -> dict:
@@ -86,4 +94,7 @@ def load_config(explicit: str | Path | None = None) -> Config:
         notify_enabled=bool(raw["notify"].get("enabled", True)),
         notify_list=str(raw["notify"].get("list") or "iCloud AI Todo"),
         notify_min_done=int(raw["notify"].get("min_done", 2)),
+        global_enabled=bool(raw["global"].get("enabled", False)),
+        global_list=str(raw["global"].get("list") or "iCloud AI Todo · 今日"),
+        global_projects=[str(p) for p in (raw["global"].get("projects") or [])],
     )

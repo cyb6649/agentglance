@@ -5,6 +5,7 @@ from datetime import datetime
 
 from .config import Config
 from .due import alert_time, alarm_arg, due_arg, suggested_due
+from .global_view import global_items, item_notes, item_title
 from .log import Logger, NULL_LOGGER
 from .models import Task, detect_locale, is_done
 from .notes import task_notes
@@ -95,7 +96,30 @@ class Syncer:
         self.log.log("info", "sync finished", **stats)
         if self.config.notify_enabled:
             self._notify(done_titles, tasks)
+        if self.config.global_enabled:
+            self._sync_global()
         return stats
+
+    def _sync_global(self) -> None:
+        """Read-only daily list across configured projects."""
+        try:
+            self.remctl.ensure_list(self.config.global_list)
+            wanted = {
+                item_title(project, task): (item_notes(project, task), due)
+                for project, task, due in global_items(self.config.global_projects or [], self.config.tag)
+            }
+            current = {r.title: r for r in self.remctl.show_list(self.config.global_list, include_completed=True) if r.title}
+            for title, reminder in current.items():
+                if title not in wanted and not reminder.completed:
+                    self.remctl.delete(reminder.id)
+            for title, (notes, due) in wanted.items():
+                reminder = current.get(title)
+                if reminder is None:
+                    self.remctl.add(title, self.config.global_list, notes=notes, due=due, alarm="15m")
+                elif not reminder.completed and (reminder.notes != notes or reminder.due != due):
+                    self.remctl.edit(reminder.id, notes=notes, due=due, alarm="15m")
+        except Exception as exc:
+            self.log.log("warn", "global view failed", error=str(exc))
 
     def _pull(self, data: dict, tasks: list[Task], board: dict[str, Reminder]) -> tuple[list[Task], list[str]]:
         """Turn reminders the user added to the board into tasks."""
