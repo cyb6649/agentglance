@@ -35,7 +35,6 @@ class Syncer:
             tasks, pulled = self._pull(data, tasks, by_id)
             stats["pulled"] = len(pulled)
             self.last_pulled = pulled
-            by_id = {r.id: r for r in self.remctl.show_list(self.config.board_list, include_completed=True) if r.id}
 
         # A task that just became done is marked completed once, then drops out.
         for task in tasks:
